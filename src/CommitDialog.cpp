@@ -1,0 +1,524 @@
+#include "CommitDialog.h"
+
+#include <QAction>
+#include <QCheckBox>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileInfo>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSettings>
+#include <QShortcut>
+#include <QSignalBlocker>
+#include <QSplitter>
+#include <QTemporaryFile>
+#include <QToolButton>
+#include <QTreeWidget>
+#include <QUrl>
+#include <QVBoxLayout>
+
+#include "RunDialog.h"
+#include "diff_window.h"
+#include "git_util.h"
+
+// Columns of the file list.
+enum
+{
+    COL_PATH,
+    COL_EXTENSION,
+    COL_STATUS,
+    COL_LINES_ADDED,
+    COL_LINES_REMOVED
+};
+
+// Data of a list item, in COL_PATH.
+static const int ROLE_STATUS = Qt::UserRole;         // EFileStatus
+static const int ROLE_GIT_PATHS = Qt::UserRole + 1;  // CStatusEntry::m_gitPaths
+
+static EFileStatus ItemStatus(const QTreeWidgetItem &item)
+{
+    return EFileStatus(item.data(COL_PATH, ROLE_STATUS).toInt());
+}
+
+static QStringList ItemGitPaths(const QTreeWidgetItem &item)
+{
+    return item.data(COL_PATH, ROLE_GIT_PATHS).toStringList();
+}
+
+static QString StatusText(EFileStatus nStatus)
+{
+    static const char *const texts[] = {"Modified", "Added", "Deleted", "Renamed", "Conflict", "Unversioned"};
+    return QString::fromLatin1(texts[int(nStatus)]);
+}
+
+// Text colour of a file, as in TortoiseGit. An unversioned file has the default colour.
+static QBrush StatusBrush(EFileStatus nStatus)
+{
+    static const QBrush brushes[] = {QColor(0, 50, 160), QColor(100, 0, 100), QColor(100, 0, 0), QColor(0, 50, 160), QColor(255, 0, 0), QBrush()};
+    return brushes[int(nStatus)];
+}
+
+// true if a "Check:" link is for the files of this status
+static bool LinkMatches(const QString &sLink, EFileStatus nStatus)
+{
+    if ( sLink == QLatin1String("unversioned") )
+    {
+        return nStatus == EFileStatus::Unversioned;
+    }
+    if ( sLink == QLatin1String("versioned") )
+    {
+        return nStatus != EFileStatus::Unversioned;
+    }
+    if ( sLink == QLatin1String("added") )
+    {
+        return nStatus == EFileStatus::Added;
+    }
+    if ( sLink == QLatin1String("deleted") )
+    {
+        return nStatus == EFileStatus::Deleted;
+    }
+    if ( sLink == QLatin1String("modified") )
+    {
+        return nStatus == EFileStatus::Modified;
+    }
+    return true; // "all" and "none"
+}
+
+// Writes the data of a git command to a temporary file. The file is deleted together with the object.
+static void WriteFile(QTemporaryFile &file, const QByteArray &data)
+{
+    file.open();
+    file.write(data);
+    file.close();
+}
+
+// The git options that give the paths in a file, with \0 between them: the number of paths has no limit.
+static QStringList PathspecFile(QTemporaryFile &file, const QStringList &paths)
+{
+    WriteFile(file, paths.join(QChar(u'\0')).toUtf8());
+    return {QStringLiteral("--pathspec-from-file=") + file.fileName(), QStringLiteral("--pathspec-file-nul")};
+}
+
+CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, const QString &sTitlePath)
+    : m_sTop(sTop)
+    , m_paths(paths)
+{
+    setWindowTitle(tr("%1 - Commit").arg(sTitlePath));
+    setWindowFlags(windowFlags() | Qt::WindowMinMaxButtonsHint);
+
+    // A detached HEAD has no branch name.
+    const QString sBranch = QString::fromUtf8(git_util::Run(m_sTop, {"branch", "--show-current"}).m_output).trimmed();
+    auto *pBranchLabel = new QLabel(tr("Commit to: <b>%1</b>").arg(sBranch.isEmpty() ? tr("(no branch)") : sBranch.toHtmlEscaped()));
+
+    m_pMessage = new QPlainTextEdit;
+    m_pAmend = new QCheckBox(tr("Amend Last Commit"));
+    auto *pMessageGroup = new QGroupBox(tr("Message:"));
+    auto *pMessageLayout = new QVBoxLayout(pMessageGroup);
+    pMessageLayout->addWidget(m_pMessage);
+    pMessageLayout->addWidget(m_pAmend);
+
+    auto *pCheckLinks = new QLabel(tr("Check: <a href=\"all\">All</a> &nbsp; <a href=\"none\">None</a> &nbsp; "
+        "<a href=\"unversioned\">Unversioned</a> &nbsp; <a href=\"versioned\">Versioned</a> &nbsp; "
+        "<a href=\"added\">Added</a> &nbsp; <a href=\"deleted\">Deleted</a> &nbsp; <a href=\"modified\">Modified</a>"));
+    m_pFileList = new QTreeWidget;
+    m_pFileList->setHeaderLabels({tr("Path"), tr("Extension"), tr("Status"), tr("Lines added"), tr("Lines removed")});
+    m_pFileList->setRootIsDecorated(false);
+    m_pFileList->setUniformRowHeights(true);
+    m_pFileList->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_pFileList->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_pFileList->header()->setStretchLastSection(false);
+    m_pFileList->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_pFileList->header()->setSectionResizeMode(COL_PATH, QHeaderView::Stretch);
+    m_pFileList->sortByColumn(COL_PATH, Qt::AscendingOrder);
+    m_pShowUnversioned = new QCheckBox(tr("Show Unversioned Files"));
+    m_pShowUnversioned->setChecked(QSettings().value("showUnversioned", true).toBool());
+    m_pWholeProject = new QCheckBox(tr("Show Whole Project"));
+    m_pCountLabel = new QLabel;
+    auto *pFilesGroup = new QGroupBox(tr("Changes made (double-click on file for diff):"));
+    auto *pFilesLayout = new QGridLayout(pFilesGroup);
+    pFilesLayout->addWidget(pCheckLinks, 0, 0, 1, 2);
+    pFilesLayout->addWidget(m_pFileList, 1, 0, 1, 2);
+    pFilesLayout->addWidget(m_pShowUnversioned, 2, 0);
+    pFilesLayout->addWidget(m_pCountLabel, 2, 1, Qt::AlignRight);
+    pFilesLayout->addWidget(m_pWholeProject, 3, 0);
+
+    auto *pSplitter = new QSplitter(Qt::Vertical);
+    pSplitter->addWidget(pMessageGroup);
+    pSplitter->addWidget(pFilesGroup);
+    pSplitter->setChildrenCollapsible(false);
+    pSplitter->setStretchFactor(1, 1);
+    pSplitter->setSizes({200, 400});
+
+    // "Commit" with a menu for the other two commit commands, as in TortoiseGit.
+    auto *pCommit = new QAction(tr("Commit"), this);
+    auto *pCommitMenu = new QMenu(this);
+    pCommitMenu->addAction(tr("ReCommit"), this, [this] { Commit(true, false); });
+    pCommitMenu->addAction(tr("Commit && push"), this, [this] { Commit(false, true); });
+    m_pCommitButton = new QToolButton;
+    m_pCommitButton->setDefaultAction(pCommit);
+    m_pCommitButton->setMenu(pCommitMenu);
+    m_pCommitButton->setPopupMode(QToolButton::MenuButtonPopup);
+    auto *pCancel = new QPushButton(tr("Cancel"));
+    // Without this, Enter in the file list is a click on "Cancel".
+    pCancel->setAutoDefault(false);
+    auto *pButtons = new QHBoxLayout;
+    pButtons->addStretch();
+    pButtons->addWidget(m_pCommitButton);
+    pButtons->addWidget(pCancel);
+
+    auto *pLayout = new QVBoxLayout(this);
+    pLayout->addWidget(pBranchLabel);
+    pLayout->addWidget(pSplitter, 1);
+    pLayout->addLayout(pButtons);
+
+    resize(820, 680);
+    restoreGeometry(QSettings().value("geometry").toByteArray());
+
+    connect(&m_statusProc, &QProcess::finished, this, &CCommitDialog::OnStatusFinished);
+    connect(&m_numstatProc, &QProcess::finished, this, &CCommitDialog::OnNumstatFinished);
+    connect(m_pAmend, &QCheckBox::toggled, this, &CCommitDialog::OnAmendToggled);
+    connect(pCheckLinks, &QLabel::linkActivated, this, &CCommitDialog::OnCheckLink);
+    connect(m_pFileList, &QTreeWidget::itemChanged, this, &CCommitDialog::UpdateCount);
+    connect(m_pFileList, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *pItem) { CompareWithBase(*pItem); });
+    connect(m_pFileList, &QTreeWidget::customContextMenuRequested, this, &CCommitDialog::OnContextMenu);
+    connect(m_pShowUnversioned, &QCheckBox::toggled, this, &CCommitDialog::LoadStatus);
+    connect(m_pWholeProject, &QCheckBox::toggled, this, &CCommitDialog::LoadStatus);
+    connect(pCommit, &QAction::triggered, this, [this] { Commit(false, false); });
+    connect(pCancel, &QPushButton::clicked, this, &QDialog::reject);
+    new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return), this, m_pCommitButton, &QToolButton::click);
+
+    m_pMessage->setFocus();
+    LoadStatus();
+}
+
+CCommitDialog::~CCommitDialog()
+{
+    QSettings settings;
+    settings.setValue("geometry", saveGeometry());
+    settings.setValue("showUnversioned", m_pShowUnversioned->isChecked());
+}
+
+// The path arguments of the git commands for the list: the paths of the dialog, or none for the full repository.
+QStringList CCommitDialog::PathArgs() const
+{
+    if ( m_pWholeProject->isChecked() )
+    {
+        return {};
+    }
+    return QStringList{QStringLiteral("--")} + m_paths;
+}
+
+// While "git status" runs, the controls that start it again or that use its result are off.
+void CCommitDialog::SetBusy(bool bBusy)
+{
+    m_pShowUnversioned->setEnabled(!bBusy);
+    m_pWholeProject->setEnabled(!bBusy);
+    m_pCommitButton->setEnabled(!bBusy);
+}
+
+void CCommitDialog::LoadStatus()
+{
+    // The line counts of the old list are of no use for the new list.
+    if ( m_numstatProc.state() != QProcess::NotRunning )
+    {
+        m_numstatProc.kill();
+        m_numstatProc.waitForFinished();
+    }
+
+    m_pFileList->clear();
+    m_pCountLabel->setText(tr("Please wait: git reads the changes..."));
+    SetBusy(true);
+    const QString sUntracked = m_pShowUnversioned->isChecked() ? QStringLiteral("--untracked-files=all") : QStringLiteral("--untracked-files=no");
+    git_util::Start(m_statusProc, m_sTop, QStringList{"status", "--porcelain=v2", "-z", sUntracked} + PathArgs());
+}
+
+void CCommitDialog::OnStatusFinished(int nExitCode)
+{
+    SetBusy(false);
+    if ( nExitCode != 0 )
+    {
+        m_pCountLabel->setText(QString::fromUtf8(m_statusProc.readAllStandardError()).trimmed());
+        return;
+    }
+
+    const QList<CStatusEntry> entries = git_util::ParseStatus(m_statusProc.readAllStandardOutput());
+    {
+        const QSignalBlocker blocker(m_pFileList);
+        m_pFileList->setSortingEnabled(false);
+        for (const CStatusEntry &entry : entries)
+        {
+            const QString sExtension = QFileInfo(entry.m_sPath).suffix();
+            auto *pItem = new QTreeWidgetItem(m_pFileList);
+            pItem->setText(COL_PATH, entry.m_sPath);
+            pItem->setText(COL_EXTENSION, sExtension.isEmpty() ? sExtension : QLatin1Char('.') + sExtension);
+            pItem->setText(COL_STATUS, StatusText(entry.m_nStatus));
+            pItem->setData(COL_PATH, ROLE_STATUS, int(entry.m_nStatus));
+            pItem->setData(COL_PATH, ROLE_GIT_PATHS, entry.m_gitPaths);
+            // As in TortoiseGit, an unversioned file is not in the commit until the user sets its checkbox.
+            pItem->setCheckState(COL_PATH, entry.m_nStatus == EFileStatus::Unversioned ? Qt::Unchecked : Qt::Checked);
+            for (int nCol = COL_PATH; nCol <= COL_LINES_REMOVED; ++nCol)
+            {
+                pItem->setForeground(nCol, StatusBrush(entry.m_nStatus));
+            }
+        }
+        m_pFileList->setSortingEnabled(true);
+    }
+    UpdateCount();
+
+    git_util::Start(m_numstatProc, m_sTop, QStringList{"diff", "--numstat", "-z", "HEAD"} + PathArgs());
+}
+
+void CCommitDialog::OnNumstatFinished(int /*nExitCode*/, QProcess::ExitStatus nExitStatus)
+{
+    // LoadStatus() stopped the command: its output is for the old list.
+    if ( nExitStatus != QProcess::NormalExit )
+    {
+        return;
+    }
+
+    const QHash<QString, CLineCount> counts = git_util::ParseNumstat(m_numstatProc.readAllStandardOutput());
+    const QSignalBlocker blocker(m_pFileList);
+    for (int i = 0; i < m_pFileList->topLevelItemCount(); ++i)
+    {
+        QTreeWidgetItem *pItem = m_pFileList->topLevelItem(i);
+        const auto itCount = counts.constFind(pItem->text(COL_PATH));
+        // An unversioned file has no line counts.
+        if ( itCount == counts.constEnd() )
+        {
+            continue;
+        }
+        pItem->setData(COL_LINES_ADDED, Qt::DisplayRole, itCount->m_added);
+        pItem->setData(COL_LINES_REMOVED, Qt::DisplayRole, itCount->m_removed);
+    }
+}
+
+void CCommitDialog::OnAmendToggled(bool bChecked)
+{
+    if ( !bChecked )
+    {
+        m_pMessage->setPlainText(m_sSavedMessage);
+        return;
+    }
+    m_sSavedMessage = m_pMessage->toPlainText();
+    m_pMessage->setPlainText(QString::fromUtf8(git_util::Run(m_sTop, {"log", "-1", "--format=%B"}).m_output).trimmed());
+}
+
+void CCommitDialog::OnCheckLink(const QString &sLink)
+{
+    const Qt::CheckState nState = sLink == QLatin1String("none") ? Qt::Unchecked : Qt::Checked;
+    {
+        const QSignalBlocker blocker(m_pFileList);
+        for (int i = 0; i < m_pFileList->topLevelItemCount(); ++i)
+        {
+            QTreeWidgetItem *pItem = m_pFileList->topLevelItem(i);
+            if ( LinkMatches(sLink, ItemStatus(*pItem)) )
+            {
+                pItem->setCheckState(COL_PATH, nState);
+            }
+        }
+    }
+    UpdateCount();
+}
+
+void CCommitDialog::UpdateCount()
+{
+    const int nTotal = m_pFileList->topLevelItemCount();
+    if ( nTotal == 0 )
+    {
+        m_pCountLabel->setText(tr("No files were changed or added since the last commit."));
+        return;
+    }
+
+    int nChecked = 0;
+    for (int i = 0; i < nTotal; ++i)
+    {
+        if ( m_pFileList->topLevelItem(i)->checkState(COL_PATH) == Qt::Checked )
+        {
+            ++nChecked;
+        }
+    }
+    m_pCountLabel->setText(tr("%1 files selected, %2 files total").arg(nChecked).arg(nTotal));
+}
+
+void CCommitDialog::OnContextMenu(const QPoint &pos)
+{
+    const QList<QTreeWidgetItem *> items = m_pFileList->selectedItems();
+    // A click below the last file.
+    if ( items.isEmpty() )
+    {
+        return;
+    }
+
+    bool bAllVersioned = true;
+    for (const QTreeWidgetItem *pItem : items)
+    {
+        if ( ItemStatus(*pItem) == EFileStatus::Unversioned )
+        {
+            bAllVersioned = false;
+        }
+    }
+    QTreeWidgetItem &first = *items.first();
+
+    QMenu menu(this);
+    menu.addAction(tr("Compare with base"), this, [this, &first] { CompareWithBase(first); })->setEnabled(items.size() == 1);
+    menu.addAction(tr("Show changes as unified diff"), this, [this, &items] { ShowUnifiedDiff(items); });
+    menu.addAction(tr("Revert..."), this, [this, &items] { Revert(items); })->setEnabled(bAllVersioned);
+    menu.addSeparator();
+    menu.addAction(tr("Open"), this, [this, &first] { QDesktopServices::openUrl(QUrl::fromLocalFile(QDir(m_sTop).absoluteFilePath(first.text(COL_PATH)))); })
+        ->setEnabled(items.size() == 1 && ItemStatus(first) != EFileStatus::Deleted);
+    menu.exec(m_pFileList->viewport()->mapToGlobal(pos));
+}
+
+void CCommitDialog::CompareWithBase(QTreeWidgetItem &item)
+{
+    // The diff window of Kommit compares a file with its version in HEAD. Only a modified file has the two versions under the same path.
+    if ( ItemStatus(item) == EFileStatus::Modified )
+    {
+        QProcess::startDetached(QStringLiteral("kommit"), {QStringLiteral("diff"), QDir(m_sTop).absoluteFilePath(item.text(COL_PATH))});
+        return;
+    }
+    ShowUnifiedDiff({&item});
+}
+
+void CCommitDialog::ShowUnifiedDiff(const QList<QTreeWidgetItem *> &items)
+{
+    QByteArray diff;
+    QStringList headPaths;
+    for (const QTreeWidgetItem *pItem : items)
+    {
+        const EFileStatus nStatus = ItemStatus(*pItem);
+        // HEAD does not have a new file: the diff shows its full contents.
+        if ( nStatus == EFileStatus::Unversioned || nStatus == EFileStatus::Added )
+        {
+            diff += git_util::Run(m_sTop, {"diff", "--no-index", "--", "/dev/null", pItem->text(COL_PATH)}).m_output;
+            continue;
+        }
+        headPaths += ItemGitPaths(*pItem);
+    }
+    // Without a path, git shows the diff of the full repository.
+    if ( !headPaths.isEmpty() )
+    {
+        diff += git_util::Run(m_sTop, QStringList{"diff", "HEAD", "--"} + headPaths).m_output;
+    }
+
+    const QString sTitle = items.size() == 1 ? items.first()->text(COL_PATH) : tr("%1 files").arg(items.size());
+    diff_window::Show(tr("%1 - Diff").arg(sTitle), QString::fromUtf8(diff), *this);
+}
+
+void CCommitDialog::Revert(const QList<QTreeWidgetItem *> &items)
+{
+    const QString sQuestion = tr("Do you want to revert %1 file(s)? You will lose all changes since the last commit.").arg(items.size());
+    if ( QMessageBox::warning(this, tr("Revert"), sQuestion, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes )
+    {
+        return;
+    }
+
+    // As in TortoiseGit, an added file stays on the disk and becomes unversioned.
+    QStringList addedPaths, changedPaths;
+    for (const QTreeWidgetItem *pItem : items)
+    {
+        (ItemStatus(*pItem) == EFileStatus::Added ? addedPaths : changedPaths) += ItemGitPaths(*pItem);
+    }
+    QString sError;
+    if ( !addedPaths.isEmpty() )
+    {
+        sError += git_util::Run(m_sTop, QStringList{"restore", "--staged", "--"} + addedPaths).m_sError;
+    }
+    if ( !changedPaths.isEmpty() )
+    {
+        sError += git_util::Run(m_sTop, QStringList{"restore", "--source=HEAD", "--staged", "--worktree", "--"} + changedPaths).m_sError;
+    }
+    if ( !sError.isEmpty() )
+    {
+        QMessageBox::critical(this, tr("Revert"), sError);
+    }
+    LoadStatus();
+}
+
+void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
+{
+    const QString sMessage = m_pMessage->toPlainText();
+    if ( sMessage.trimmed().isEmpty() )
+    {
+        QMessageBox::warning(this, tr("Commit"), tr("Please enter a message."));
+        return;
+    }
+
+    QStringList unversionedPaths, commitPaths;
+    for (int i = 0; i < m_pFileList->topLevelItemCount(); ++i)
+    {
+        const QTreeWidgetItem &item = *m_pFileList->topLevelItem(i);
+        if ( item.checkState(COL_PATH) != Qt::Checked )
+        {
+            continue;
+        }
+        commitPaths += ItemGitPaths(item);
+        if ( ItemStatus(item) == EFileStatus::Unversioned )
+        {
+            unversionedPaths += ItemGitPaths(item);
+        }
+    }
+    if ( commitPaths.isEmpty() && !m_pAmend->isChecked() )
+    {
+        QMessageBox::information(this, tr("Commit"), tr("Nothing to commit: no file is selected."));
+        return;
+    }
+
+    QTemporaryFile messageFile, addFile, commitFile;
+    WriteFile(messageFile, sMessage.toUtf8());
+    QList<QStringList> commands;
+    QStringList commit {"commit", "-F", messageFile.fileName()};
+    if ( m_pAmend->isChecked() )
+    {
+        commit << "--amend";
+    }
+    if ( git_util::Run(m_sTop, {"rev-parse", "-q", "--verify", "MERGE_HEAD"}).m_bOk )
+    {
+        // A commit that completes a merge has no path arguments: git puts the full index into it.
+        if ( !commitPaths.isEmpty() )
+        {
+            commands << QStringList{"add", "-A"} + PathspecFile(addFile, commitPaths);
+        }
+    }
+    else
+    {
+        // --only: the commit has the selected files only, also when other files are in the index.
+        commit << "--only";
+        if ( !unversionedPaths.isEmpty() )
+        {
+            commands << QStringList{"add"} + PathspecFile(addFile, unversionedPaths);
+        }
+        if ( !commitPaths.isEmpty() )
+        {
+            commit += PathspecFile(commitFile, commitPaths);
+        }
+    }
+    commands << commit;
+    if ( bPush )
+    {
+        commands << QStringList{"push"};
+    }
+
+    CRunDialog runDialog(m_sTop, commands, *this);
+    const bool bDone = runDialog.exec() == QDialog::Accepted;
+    if ( bDone && !bKeepOpen )
+    {
+        accept();
+        return;
+    }
+
+    // The dialog stays open: after "ReCommit" for the next commit, after an error with the message for a new try.
+    if ( bDone )
+    {
+        m_pAmend->setChecked(false);
+        m_pMessage->clear();
+    }
+    LoadStatus();
+}

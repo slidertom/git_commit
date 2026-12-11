@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Commit
+Comment=Commit dialog for the changed files of a folder
+Exec=git-commit-dialog %F
+Icon=vcs-commit
+NoDisplay=true

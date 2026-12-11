@@ -1,0 +1,60 @@
+#ifndef __COMMIT_DIALOG_H__
+#define __COMMIT_DIALOG_H__
+#pragma once
+
+#include <QDialog>
+#include <QProcess>
+#include <QStringList>
+
+class QCheckBox;
+class QLabel;
+class QPlainTextEdit;
+class QToolButton;
+class QTreeWidget;
+class QTreeWidgetItem;
+
+// Commit dialog for the changed files of the given paths, as the commit dialog of TortoiseGit.
+class CCommitDialog final : public QDialog
+{
+    Q_OBJECT
+
+// Construction/Destruction
+public:
+    // sTop: root folder of the repository; paths: the files and folders of the dialog, from sTop;
+    // sTitlePath: the path in the window title.
+    CCommitDialog(const QString &sTop, const QStringList &paths, const QString &sTitlePath);
+    ~CCommitDialog() override;
+
+// Operations
+private:
+    void LoadStatus();
+    void SetBusy(bool bBusy);
+    void OnStatusFinished(int nExitCode);
+    void OnNumstatFinished(int nExitCode, QProcess::ExitStatus nExitStatus);
+    void OnAmendToggled(bool bChecked);
+    void OnCheckLink(const QString &sLink);
+    void OnContextMenu(const QPoint &pos);
+    void UpdateCount();
+    void CompareWithBase(QTreeWidgetItem &item);
+    void ShowUnifiedDiff(const QList<QTreeWidgetItem *> &items);
+    void Revert(const QList<QTreeWidgetItem *> &items);
+    void Commit(bool bKeepOpen, bool bPush);
+    QStringList PathArgs() const;
+
+// Attributes
+private:
+    const QString m_sTop;
+    const QStringList m_paths;
+    QString m_sSavedMessage;  // the message before "Amend Last Commit" was set
+    QProcess m_statusProc;
+    QProcess m_numstatProc;
+    QPlainTextEdit *m_pMessage;
+    QCheckBox *m_pAmend;
+    QTreeWidget *m_pFileList;
+    QCheckBox *m_pShowUnversioned;
+    QCheckBox *m_pWholeProject;
+    QLabel *m_pCountLabel;
+    QToolButton *m_pCommitButton;
+};
+
+#endif
