@@ -108,6 +108,32 @@ QList<CStatusEntry> git_util::ParseStatus(const QByteArray &output)
     return entries;
 }
 
+QList<CStatusEntry> git_util::ParseNameStatus(const QByteArray &output)
+{
+    QList<CStatusEntry> entries;
+    const QList<QByteArray> records = output.split('\0');
+    // Each record ends with \0, so the last element of the list is empty and is not a record.
+    for (qsizetype i = 0; i + 1 < records.size(); ++i)
+    {
+        // A status letter, then the path. A rename or a copy ("R100", "C75") has the old path and the new path.
+        const char cStatus = records[i][0];
+        CStatusEntry entry;
+        if ( cStatus == 'R' || cStatus == 'C' )
+        {
+            entry.m_gitPaths << QString::fromUtf8(records[++i]);
+            entry.m_nStatus = EFileStatus::Renamed;
+        }
+        else
+        {
+            entry.m_nStatus = cStatus == 'A' ? EFileStatus::Added : cStatus == 'D' ? EFileStatus::Deleted : EFileStatus::Modified;
+        }
+        entry.m_sPath = QString::fromUtf8(records[++i]);
+        entry.m_gitPaths.prepend(entry.m_sPath);
+        entries << entry;
+    }
+    return entries;
+}
+
 QHash<QString, CLineCount> git_util::ParseNumstat(const QByteArray &output)
 {
     QHash<QString, CLineCount> counts;

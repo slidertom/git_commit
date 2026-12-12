@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Log
+Comment=Log dialog for a Git repository, folder or file
+Exec=git-log-dialog %f
+Icon=view-history
+NoDisplay=true

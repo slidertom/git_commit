@@ -2,7 +2,6 @@ add_executable(git-commit-dialog
     main.cpp
     CommitDialog.cpp
     MessageEdit.cpp
-    diff_window.cpp
     recent_messages.cpp
 )
 target_link_libraries(git-commit-dialog PRIVATE git_dialog_tools)

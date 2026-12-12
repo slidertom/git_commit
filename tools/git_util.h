@@ -75,6 +75,9 @@ namespace git_util
     // Reads the output of "git status --porcelain=v2 -z".
     QList<CStatusEntry> ParseStatus(const QByteArray &output);
 
+    // Reads the output of "git show --name-status -z".
+    QList<CStatusEntry> ParseNameStatus(const QByteArray &output);
+
     // Reads the output of "git diff --numstat -z": path -> line counts.
     QHash<QString, CLineCount> ParseNumstat(const QByteArray &output);
 }

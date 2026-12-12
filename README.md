@@ -1,6 +1,6 @@
 # git_commit
 
-Git commit, push and pull dialogs for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push and pull dialogs of TortoiseGit.
+Git commit, push, pull and log dialogs for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull and log dialogs of TortoiseGit.
 
 This project is not related to the TortoiseGit project. It is not affiliated with TortoiseGit and contains no TortoiseGit code.
 
@@ -43,24 +43,38 @@ Source code: https://github.com/slidertom/git_commit
 - The dialog keeps the last remote and "Fast Forward Only" of each repository.
 - A progress window shows the git commands and their output.
 
+## Log dialog: git-log-dialog
+
+![The log dialog with all branches of a repository](docs/log-dialog.png)
+
+- The log of a repository, a folder or a file: revision graph, message with the labels of branches and tags, author, date, SHA-1.
+- Under the list: the full message and the changed files of the selected revision, with lines added and removed. Files outside the folder of the log are gray.
+- Filter: words of the message, the author, the SHA-1 or the refs; "-word" excludes. "From" and "To" limit the dates.
+- "All Branches", "Show Whole Project", "Walk Behavior" (First Parent, No Merges, Follow Renames) and "View" (labels of tags, local and remote branches).
+- Menu of a revision: compare with the working tree, unified diff, reset, switch, create branch, create tag, revert, cherry pick, copy. Two revisions: compare.
+- Menu of a changed file: unified diff, compare with the working tree, show log, open, copy paths.
+- The revisions come into the list while git reads them. On a repository with 91,591 commits, all revisions are in the list in about 1.5 s.
+
 ## Use
 
 ```
 git-commit-dialog [<file or folder>...]
 git-push-dialog [<file or folder>]
 git-pull-dialog [<file or folder>]
+git-log-dialog [<file or folder>]
 ```
 
 Without a path, a dialog is for the current folder.
 
-A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f` and `Exec=<full path>/git-pull-dialog %f`.
+A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f` and `Exec=<full path>/git-log-dialog %f`.
 
 ## Sources
 
 - `commit/`: the commit dialog.
 - `push/`: the push dialog.
 - `pull/`: the pull dialog.
-- `tools/`: the code that the dialogs share: git commands, the progress window, the start in a repository.
+- `log/`: the log dialog.
+- `tools/`: the code that the dialogs share: git commands, the progress window, the diff window, the start in a repository.
 
 ## Build and install
 
@@ -87,7 +101,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
 | License | MIT | GPL-2.0-only | MIT |
-| Scope | Commit, push and pull dialogs | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
+| Scope | Commit, push, pull and log dialogs | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
 | Dolphin | Service menu items | Plugin with status icons and menu | Service menu |
 | Install | `sh install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
 | Automatic tests | No | Yes | Yes |
@@ -149,3 +163,18 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 | Depth for a shallow clone | Yes | Yes | No |
 | Stash of local changes before the pull | No | No | Yes, checked at the start |
 | After a pull with conflicts | Progress window with the output of git | Not checked | Opens the window to resolve the conflicts |
+
+### Log dialog
+
+| | git_commit | KortoiseGit | dolphin-git-dialogs |
+|---|---|---|---|
+| Load | git log into the list while git runs, all revisions | git log into the list while git runs | git log in parts in a thread, the last 5,000 at the start |
+| Revision graph, ref labels | Yes | Yes | Yes |
+| Filter | Message, author, SHA-1, refs; "-word" excludes | Subject, messages, paths, authors, e-mails, SHA-1, refs, notes; regular expression | Message, author, SHA, refs, files |
+| From and To dates | Yes | Yes | No |
+| All branches, whole project | Yes | Not checked | Yes |
+| Walk behavior | First Parent, No Merges, Follow Renames | First Parent, No merges, Follow renames, Full history, Compressed Graph, Show labeled commits only | No |
+| View | Labels of tags, local and remote branches | Labels, hide or gray unrelated paths | No |
+| Changed files | Status and line counts; files outside the path gray | Status list | Status and line counts, diff view |
+| Menu of a revision | Compare with working tree, unified diff, reset, switch, create branch, create tag, revert, cherry pick, copy | Not checked | Checkout, reset, merge, copy |
+| "Working tree changes" row | No | No | No |

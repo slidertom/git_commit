@@ -29,6 +29,7 @@
 #include "MessageEdit.h"
 #include "RunDialog.h"
 #include "diff_window.h"
+#include "file_status.h"
 #include "git_util.h"
 #include "recent_messages.h"
 
@@ -54,19 +55,6 @@ static EFileStatus ItemStatus(const QTreeWidgetItem &item)
 static QStringList ItemGitPaths(const QTreeWidgetItem &item)
 {
     return item.data(COL_PATH, ROLE_GIT_PATHS).toStringList();
-}
-
-static QString StatusText(EFileStatus nStatus)
-{
-    static const char *const texts[] = {"Modified", "Added", "Deleted", "Renamed", "Conflict", "Unversioned"};
-    return QString::fromLatin1(texts[int(nStatus)]);
-}
-
-// Text colour of a file, as in TortoiseGit. An unversioned file has the default colour.
-static QBrush StatusBrush(EFileStatus nStatus)
-{
-    static const QBrush brushes[] = {QColor(0, 50, 160), QColor(100, 0, 100), QColor(100, 0, 0), QColor(0, 50, 160), QColor(255, 0, 0), QBrush()};
-    return brushes[int(nStatus)];
 }
 
 // true if a "Check:" link is for the files of this status
@@ -304,14 +292,14 @@ void CCommitDialog::OnStatusFinished(int nExitCode)
             auto *pItem = new QTreeWidgetItem(m_pFileList);
             pItem->setText(COL_PATH, entry.m_sPath);
             pItem->setText(COL_EXTENSION, sExtension.isEmpty() ? sExtension : QLatin1Char('.') + sExtension);
-            pItem->setText(COL_STATUS, StatusText(entry.m_nStatus));
+            pItem->setText(COL_STATUS, file_status::Text(entry.m_nStatus));
             pItem->setData(COL_PATH, ROLE_STATUS, int(entry.m_nStatus));
             pItem->setData(COL_PATH, ROLE_GIT_PATHS, entry.m_gitPaths);
             // As in TortoiseGit, an unversioned file is not in the commit until the user sets its checkbox.
             pItem->setCheckState(COL_PATH, entry.m_nStatus == EFileStatus::Unversioned ? Qt::Unchecked : Qt::Checked);
             for (int nCol = COL_PATH; nCol <= COL_LINES_REMOVED; ++nCol)
             {
-                pItem->setForeground(nCol, StatusBrush(entry.m_nStatus));
+                pItem->setForeground(nCol, file_status::Brush(entry.m_nStatus));
             }
         }
         m_pFileList->setSortingEnabled(true);
