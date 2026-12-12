@@ -4,6 +4,8 @@ A Git commit dialog for Linux, written in C++ with Qt 6. Its layout and function
 
 This project is not related to the TortoiseGit project. It is not affiliated with TortoiseGit and contains no TortoiseGit code.
 
+Source code: https://github.com/slidertom/git_commit
+
 ## Functions
 
 - Shows the changed files of the given files and folders, with a checkbox for each file. Only the checked files go into the commit.
