@@ -38,6 +38,10 @@ sh install.sh    # builds, then installs into ~/.local
 
 A double-click on a modified file opens the diff window of Kommit (`kommit diff`), so this function needs Kommit.
 
+## License
+
+MIT License, see [LICENSE](LICENSE). The license permits commercial and non-commercial use.
+
 ## Similar projects
 
 Compared on 2026-12-12, from the README and the commit dialog source of each project. The other two projects were not run.
