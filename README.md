@@ -6,6 +6,8 @@ This project is not related to the TortoiseGit project. It is not affiliated wit
 
 Source code: https://github.com/slidertom/git_commit
 
+![The commit dialog for the folder src of a repository](docs/screenshot.png)
+
 ## Functions
 
 - Shows the changed files of the given files and folders, with a checkbox for each file. Only the checked files go into the commit.
