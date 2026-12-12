@@ -15,6 +15,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QShortcut>
 #include <QSignalBlocker>
@@ -29,6 +30,7 @@
 #include "RunDialog.h"
 #include "diff_window.h"
 #include "git_util.h"
+#include "recent_messages.h"
 
 // Columns of the file list.
 enum
@@ -121,6 +123,9 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
 
     m_pMessage = new CMessageEdit;
     m_pAmend = new QCheckBox(tr("Amend Last Commit"));
+    auto *pSignOff = new QPushButton(tr("Add Signed-off-by"));
+    // Without this, Enter in the file list is a click on this button.
+    pSignOff->setAutoDefault(false);
     // As in TortoiseGit, the two fields are for use only when their checkbox is set.
     m_pSetAuthorDate = new QCheckBox(tr("Set author date"));
     m_pAuthorDate = new QDateTimeEdit(QDateTime::currentDateTime());
@@ -135,7 +140,8 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     auto *pMessageGroup = new QGroupBox(tr("Message:"));
     auto *pMessageLayout = new QGridLayout(pMessageGroup);
     pMessageLayout->addWidget(m_pMessage, 0, 0, 1, 2);
-    pMessageLayout->addWidget(m_pAmend, 1, 0, 1, 2);
+    pMessageLayout->addWidget(m_pAmend, 1, 0);
+    pMessageLayout->addWidget(pSignOff, 1, 1, Qt::AlignRight);
     pMessageLayout->addWidget(m_pSetAuthorDate, 2, 0);
     pMessageLayout->addWidget(m_pAuthorDate, 2, 1, Qt::AlignLeft);
     pMessageLayout->addWidget(m_pSetAuthor, 3, 0);
@@ -202,6 +208,8 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     connect(&m_statusProc, &QProcess::finished, this, &CCommitDialog::OnStatusFinished);
     connect(&m_numstatProc, &QProcess::finished, this, &CCommitDialog::OnNumstatFinished);
     connect(m_pAmend, &QCheckBox::toggled, this, &CCommitDialog::OnAmendToggled);
+    connect(pSignOff, &QPushButton::clicked, this, &CCommitDialog::OnSignOff);
+    connect(m_pMessage, &CMessageEdit::ContextMenuOpens, this, &CCommitDialog::OnMessageMenu);
     connect(m_pSetAuthorDate, &QCheckBox::toggled, m_pAuthorDate, &QWidget::setEnabled);
     connect(m_pSetAuthor, &QCheckBox::toggled, m_pAuthor, &QWidget::setEnabled);
     connect(pCheckLinks, &QLabel::linkActivated, this, &CCommitDialog::OnCheckLink);
@@ -338,6 +346,64 @@ void CCommitDialog::OnAmendToggled(bool bChecked)
     }
     m_sSavedMessage = m_pMessage->toPlainText();
     m_pMessage->setPlainText(QString::fromUtf8(git_util::Run(m_sTop, {"log", "-1", "--format=%B"}).m_output).trimmed());
+}
+
+// Adds the "Signed-off-by" line of the user to the message, with the rules of TortoiseGit.
+void CCommitDialog::OnSignOff()
+{
+    // git prints the committer as "Name <e-mail> <time>".
+    const QString sIdent = QString::fromUtf8(git_util::Run(m_sTop, {"var", "GIT_COMMITTER_IDENT"}).m_output);
+    const QString sLine = QStringLiteral("Signed-off-by: ") + sIdent.left(sIdent.indexOf(QLatin1Char('>')) + 1);
+    QString sMessage = m_pMessage->toPlainText();
+    if ( sMessage.contains(sLine) )
+    {
+        return;
+    }
+
+    // An empty line comes before the new line, unless the last line of the message is a "-by: " line too.
+    sMessage.remove(QRegularExpression(QStringLiteral("\\s+$")));
+    const qsizetype nLastNewline = sMessage.lastIndexOf(QLatin1Char('\n'));
+    const bool bAfterByLine = nLastNewline > 0 && sMessage.indexOf(QLatin1String("-by: "), nLastNewline) != -1;
+    m_pMessage->setPlainText(sMessage + QLatin1String(bAfterByLine ? "\n" : "\n\n") + sLine + QLatin1Char('\n'));
+}
+
+// As in TortoiseGit, the menu of the message field has the two paste commands when the repository has recent messages.
+void CCommitDialog::OnMessageMenu(QMenu &menu)
+{
+    const QStringList messages = recent_messages::Load(m_sTop);
+    if ( messages.isEmpty() )
+    {
+        return;
+    }
+
+    menu.addSeparator();
+    menu.addAction(tr("Paste last message"), this, [this, messages] { PasteMessage(messages.first()); });
+    menu.addAction(tr("Paste recent message..."), this, [this, messages]
+    {
+        const std::optional<QString> message = recent_messages::Choose(messages, *this);
+        if ( message )
+        {
+            PasteMessage(*message);
+        }
+    });
+}
+
+// As in TortoiseGit: when the field has text, a new line comes after the pasted message.
+void CCommitDialog::PasteMessage(const QString &sMessage)
+{
+    const bool bEmpty = m_pMessage->toPlainText().isEmpty();
+    m_pMessage->insertPlainText(bEmpty ? sMessage : sMessage + QLatin1Char('\n'));
+}
+
+// As in TortoiseGit, a message that was not used for a commit stays in the recent messages.
+void CCommitDialog::reject()
+{
+    const QString sMessage = m_pMessage->toPlainText().trimmed();
+    if ( !sMessage.isEmpty() )
+    {
+        recent_messages::Add(m_sTop, sMessage);
+    }
+    QDialog::reject();
 }
 
 void CCommitDialog::OnCheckLink(const QString &sLink)
@@ -500,6 +566,7 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
         QMessageBox::information(this, tr("Commit"), tr("Nothing to commit: no file is selected."));
         return;
     }
+    recent_messages::Add(m_sTop, sMessage.trimmed());
 
     QTemporaryFile messageFile, addFile, commitFile;
     WriteFile(messageFile, sMessage.toUtf8());

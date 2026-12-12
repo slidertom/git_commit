@@ -14,6 +14,7 @@ add_executable(git-commit-dialog
     src/RunDialog.cpp
     src/diff_window.cpp
     src/git_util.cpp
+    src/recent_messages.cpp
 )
 target_compile_options(git-commit-dialog PRIVATE -Wall -Wextra)
 target_link_libraries(git-commit-dialog PRIVATE Qt6::Widgets)

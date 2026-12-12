@@ -11,6 +11,7 @@ class QCheckBox;
 class QDateTimeEdit;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -28,12 +29,18 @@ public:
     ~CCommitDialog() override;
 
 // Operations
+public:
+    void reject() override;
+
 private:
     void LoadStatus();
     void SetBusy(bool bBusy);
     void OnStatusFinished(int nExitCode);
     void OnNumstatFinished(int nExitCode, QProcess::ExitStatus nExitStatus);
     void OnAmendToggled(bool bChecked);
+    void OnSignOff();
+    void OnMessageMenu(QMenu &menu);
+    void PasteMessage(const QString &sMessage);
     void OnCheckLink(const QString &sLink);
     void OnContextMenu(const QPoint &pos);
     void UpdateCount();

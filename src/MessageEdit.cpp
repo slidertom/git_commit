@@ -1,7 +1,9 @@
 #include "MessageEdit.h"
 
 #include <QAbstractItemView>
+#include <QContextMenuEvent>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QScrollBar>
 #include <QTextBlock>
 
@@ -64,6 +66,14 @@ void CMessageEdit::keyPressEvent(QKeyEvent *pEvent)
     QRect rect = cursorRect();
     rect.setWidth(pPopup->sizeHintForColumn(0) + pPopup->verticalScrollBar()->sizeHint().width());
     m_completer.complete(rect);
+}
+
+void CMessageEdit::contextMenuEvent(QContextMenuEvent *pEvent)
+{
+    QMenu *pMenu = createStandardContextMenu();
+    emit ContextMenuOpens(*pMenu);
+    pMenu->exec(pEvent->globalPos());
+    delete pMenu;
 }
 
 // The start of a path or of a file name directly before the cursor.

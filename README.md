@@ -11,7 +11,8 @@ This project is not related to the TortoiseGit project. It is not affiliated wit
 - "Show Unversioned Files" and "Show Whole Project".
 - "Check" links: All, None, Unversioned, Versioned, Added, Deleted, Modified.
 - Message field with completion of file names and paths, after three characters or with Ctrl+Space.
-- "Amend Last Commit", "Set author date", "Set author".
+- Recent messages of the repository: "Paste last message" and "Paste recent message..." in the menu of the message field.
+- "Amend Last Commit", "Add Signed-off-by", "Set author date", "Set author".
 - A double-click on a file shows its differences. File menu: compare, unified diff, revert, open.
 - "Commit", "ReCommit" and "Commit & push". A progress window shows the git commands and their output.
 
@@ -49,7 +50,7 @@ Compared on 2026-12-12, from the README and the commit dialog source of each pro
 | Check links by status | Yes | No | No |
 | Completion of files and paths in the message | Yes | No | No |
 | Set author and author date | Yes | No | No |
-| Recent messages | No | Yes | Yes |
-| Add Signed-off-by | No | Yes | No |
+| Recent messages | Yes | Yes | Yes |
+| Add Signed-off-by | Yes | Yes | No |
 | New branch at commit | No | No | Yes |
 | Push | "Commit & push" button | In the menu after the commit | Button after the commit |
