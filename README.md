@@ -1,6 +1,6 @@
-# git-commit-dialog
+# git_commit
 
-A Git commit dialog for Linux, written in C++ with Qt 6. Its layout and functions follow the commit dialog of TortoiseGit.
+Git commit and push dialogs for Linux, written in C++ with Qt 6. Their layout and functions follow the commit and push dialogs of TortoiseGit.
 
 This project is not related to the TortoiseGit project. It is not affiliated with TortoiseGit and contains no TortoiseGit code.
 
@@ -8,7 +8,7 @@ Source code: https://github.com/slidertom/git_commit
 
 ![The commit dialog for the folder src of a repository](docs/screenshot.png)
 
-## Functions
+## Commit dialog: git-commit-dialog
 
 - Shows the changed files of the given files and folders, with a checkbox for each file. Only the checked files go into the commit.
 - Columns: path, extension, status, lines added, lines removed.
@@ -21,15 +21,31 @@ Source code: https://github.com/slidertom/git_commit
 - A double-click on a file shows its differences. File menu: compare, unified diff, revert, open.
 - "Commit", "ReCommit" and "Commit & push". A progress window shows the git commands and their output.
 
+## Push dialog: git-push-dialog
+
+- Ref: the local branch, the remote branch, "Push all branches".
+- Destination: a remote, all remotes of the repository, or an arbitrary URL.
+- Options: "Force with lease", "Force", "Include Tags", "Set upstream/track remote branch", "Always push to the selected remote for this local branch", "Always push to the selected remote branch for this local branch", "Recurse submodule", "Push option".
+- The remote, the remote branch and the options follow the local branch: its push remote, its upstream, and its TortoiseGit setting `branch.<name>.pushbranch`.
+- The dialog keeps the last remote of each repository.
+- A progress window shows the git commands and their output.
+
 ## Use
 
 ```
 git-commit-dialog [<file or folder>...]
+git-push-dialog [<file or folder>]
 ```
 
-Without a path, the dialog is for the current folder.
+Without a path, a dialog is for the current folder.
 
-A file manager can start the program from a menu item with the selected paths. For KDE Dolphin this is a service menu with `Exec=<full path>/git-commit-dialog %F`.
+A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F` and `Exec=<full path>/git-push-dialog %f`.
+
+## Sources
+
+- `commit/`: the commit dialog.
+- `push/`: the push dialog.
+- `tools/`: the code that both dialogs use: git commands, the progress window, the start in a repository.
 
 ## Build and install
 
@@ -56,8 +72,8 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
 | License | MIT | GPL-2.0-only | MIT |
-| Scope | Commit dialog only | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
-| Dolphin | Service menu item | Plugin with status icons and menu | Service menu |
+| Scope | Commit and push dialogs | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
+| Dolphin | Service menu items | Plugin with status icons and menu | Service menu |
 | Install | `sh install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
 | Automatic tests | No | Yes | Yes |
 

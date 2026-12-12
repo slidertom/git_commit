@@ -61,10 +61,33 @@ void CRunDialog::StartNext()
     git_util::Start(m_proc, m_sTop, args);
 }
 
+// git writes the progress of a push or a fetch as one line that "\r" starts again, as on a terminal.
 void CRunDialog::AppendText(const QString &sText)
 {
-    m_pOutput->moveCursor(QTextCursor::End);
-    m_pOutput->insertPlainText(sText);
+    QTextCursor cursor = m_pOutput->textCursor();
+    cursor.movePosition(QTextCursor::End);
+    const QStringList parts = sText.split(QLatin1Char('\r'));
+    for (qsizetype i = 0; i < parts.size(); ++i)
+    {
+        // A "\r" comes before each part after the first one.
+        if ( i > 0 )
+        {
+            m_bLineEnded = true;
+        }
+        const QString &sPart = parts[i];
+        if ( sPart.isEmpty() )
+        {
+            continue;
+        }
+        if ( m_bLineEnded && !sPart.startsWith(QLatin1Char('\n')) )
+        {
+            cursor.movePosition(QTextCursor::StartOfBlock, QTextCursor::KeepAnchor);
+            cursor.removeSelectedText();
+        }
+        m_bLineEnded = false;
+        cursor.insertText(sPart);
+    }
+    m_pOutput->setTextCursor(cursor);
 }
 
 void CRunDialog::OnFinished(int nExitCode)

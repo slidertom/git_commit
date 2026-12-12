@@ -148,7 +148,7 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     m_pAuthorDate->setEnabled(false);
     m_pSetAuthor = new QCheckBox(tr("Set author"));
     // git prints the author of a new commit as "Name <e-mail> <time>": the field starts with "Name <e-mail>".
-    const QString sIdent = QString::fromUtf8(git_util::Run(m_sTop, {"var", "GIT_AUTHOR_IDENT"}).m_output);
+    const QString sIdent = git_util::Text(m_sTop, {"var", "GIT_AUTHOR_IDENT"});
     m_pAuthor = new QLineEdit(sIdent.left(sIdent.indexOf(QLatin1Char('>')) + 1));
     m_pAuthor->setEnabled(false);
     auto *pMessageGroup = new QGroupBox(tr("Message:"));
@@ -355,7 +355,7 @@ void CCommitDialog::OnNumstatFinished(int /*nExitCode*/, QProcess::ExitStatus nE
 // Shows the current branch after "Commit to:" and gives its name. A detached HEAD has no branch name.
 QString CCommitDialog::UpdateBranch()
 {
-    const QString sBranch = QString::fromUtf8(git_util::Run(m_sTop, {"branch", "--show-current"}).m_output).trimmed();
+    const QString sBranch = git_util::Text(m_sTop, {"branch", "--show-current"});
     m_pBranchName->setText(sBranch.isEmpty() ? tr("(no branch)") : sBranch);
     return sBranch;
 }
@@ -379,14 +379,14 @@ void CCommitDialog::OnAmendToggled(bool bChecked)
         return;
     }
     m_sSavedMessage = m_pMessage->toPlainText();
-    m_pMessage->setPlainText(QString::fromUtf8(git_util::Run(m_sTop, {"log", "-1", "--format=%B"}).m_output).trimmed());
+    m_pMessage->setPlainText(git_util::Text(m_sTop, {"log", "-1", "--format=%B"}));
 }
 
 // Adds the "Signed-off-by" line of the user to the message, with the rules of TortoiseGit.
 void CCommitDialog::OnSignOff()
 {
     // git prints the committer as "Name <e-mail> <time>".
-    const QString sIdent = QString::fromUtf8(git_util::Run(m_sTop, {"var", "GIT_COMMITTER_IDENT"}).m_output);
+    const QString sIdent = git_util::Text(m_sTop, {"var", "GIT_COMMITTER_IDENT"});
     const QString sLine = QStringLiteral("Signed-off-by: ") + sIdent.left(sIdent.indexOf(QLatin1Char('>')) + 1);
     QString sMessage = m_pMessage->toPlainText();
     if ( sMessage.contains(sLine) )
@@ -653,7 +653,7 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
         if ( m_pNewBranch->isChecked() )
         {
             // A new branch has no remote branch. It goes to the remote of the branch that it starts from.
-            const QString sRemote = QString::fromUtf8(git_util::Run(m_sTop, {"config", "--get", "branch." + m_pBranchName->text() + ".remote"}).m_output).trimmed();
+            const QString sRemote = git_util::Text(m_sTop, {"config", "--get", "branch." + m_pBranchName->text() + ".remote"});
             if ( !sRemote.isEmpty() )
             {
                 push << "--set-upstream" << sRemote << sNewBranch;

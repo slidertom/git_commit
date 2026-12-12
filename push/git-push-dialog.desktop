@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Push
+Comment=Push dialog for a Git repository
+Exec=git-push-dialog %f
+Icon=vcs-push
+NoDisplay=true

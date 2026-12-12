@@ -1,23 +1,18 @@
 #include "recent_messages.h"
 
-#include <QCryptographicHash>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QListWidget>
 #include <QSettings>
 #include <QVBoxLayout>
 
-static const int MAX_MESSAGES = 25;
+#include "repository.h"
 
-// The settings key of the messages of a repository. The path of the repository is not a correct key: it has "/".
-static QString Key(const QString &sTop)
-{
-    return QStringLiteral("recentMessages/") + QString::fromLatin1(QCryptographicHash::hash(sTop.toUtf8(), QCryptographicHash::Sha1).toHex());
-}
+static const int MAX_MESSAGES = 25;
 
 QStringList recent_messages::Load(const QString &sTop)
 {
-    return QSettings().value(Key(sTop)).toStringList();
+    return QSettings().value(QStringLiteral("recentMessages/") + repository::SettingsKey(sTop)).toStringList();
 }
 
 void recent_messages::Add(const QString &sTop, const QString &sMessage)
@@ -25,7 +20,7 @@ void recent_messages::Add(const QString &sTop, const QString &sMessage)
     QStringList messages = Load(sTop);
     messages.removeAll(sMessage);
     messages.prepend(sMessage);
-    QSettings().setValue(Key(sTop), messages.mid(0, MAX_MESSAGES));
+    QSettings().setValue(QStringLiteral("recentMessages/") + repository::SettingsKey(sTop), messages.mid(0, MAX_MESSAGES));
 }
 
 std::optional<QString> recent_messages::Choose(const QStringList &messages, QWidget &parent)

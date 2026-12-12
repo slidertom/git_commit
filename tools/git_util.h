@@ -59,6 +59,10 @@ namespace git_util
     // Runs "git <args>" in the folder sTop and waits for its end.
     CGitOutput Run(const QString &sTop, const QStringList &args);
 
+    // The standard output of "git <args>" without the white space at its start and end.
+    // Empty when git gives no output, for example for a configuration key that is not set.
+    QString Text(const QString &sTop, const QStringList &args);
+
     // Reads the output of "git status --porcelain=v2 -z".
     QList<CStatusEntry> ParseStatus(const QByteArray &output);
 

@@ -48,6 +48,11 @@ CGitOutput git_util::Run(const QString &sTop, const QStringList &args)
     return {bOk, proc.readAllStandardOutput(), QString::fromUtf8(proc.readAllStandardError())};
 }
 
+QString git_util::Text(const QString &sTop, const QStringList &args)
+{
+    return QString::fromUtf8(Run(sTop, args).m_output).trimmed();
+}
+
 QList<CStatusEntry> git_util::ParseStatus(const QByteArray &output)
 {
     QList<CStatusEntry> entries;

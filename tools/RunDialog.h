@@ -36,6 +36,7 @@ private:
     QList<QStringList> m_commands;  // the commands that did not start yet
     QProcess m_proc;
     bool m_bSuccess {false};
+    bool m_bLineEnded {false};      // the last character was "\r": the next text replaces the line
     QPlainTextEdit *m_pOutput;
     QPushButton *m_pButton;         // "Abort" while git runs, then "Close"
 };
