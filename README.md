@@ -35,3 +35,21 @@ sh install.sh    # builds, then installs into ~/.local
 ```
 
 A double-click on a modified file opens the diff window of Kommit (`kommit diff`), so this function needs Kommit.
+
+## Similar projects
+
+Compared on 2026-12-12, from the README and the commit dialog source of each project. The other two projects were not run.
+
+| | git-commit-dialog | [KortoiseGit](https://github.com/xwize/KortoiseGit) | [dolphin-git-dialogs](https://github.com/ShadowTheAge/dolphin-git-dialogs) |
+|---|---|---|---|
+| Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
+| Scope | Commit dialog only | Port of TortoiseGit: log, push, pull, rebase, merge and more | Commit, log, checkout, merge, resolve, fetch, pull, push |
+| Dolphin | Service menu item | Plugin with status icons and menu | Service menu |
+| "Whole Project" switch | Yes | No | Yes |
+| Check links by status | Yes | No | No |
+| Completion of files and paths in the message | Yes | No | No |
+| Set author and author date | Yes | No | No |
+| Recent messages | No | Yes | Yes |
+| Add Signed-off-by | No | Yes | No |
+| New branch at commit | No | No | Yes |
+| Push | "Commit & push" button | In the menu after the commit | Button after the commit |
