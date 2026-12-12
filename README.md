@@ -68,7 +68,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 
 ### Project
 
-| | git-commit-dialog | [KortoiseGit](https://github.com/xwize/KortoiseGit) | [dolphin-git-dialogs](https://github.com/ShadowTheAge/dolphin-git-dialogs) |
+| | git_commit | [KortoiseGit](https://github.com/xwize/KortoiseGit) | [dolphin-git-dialogs](https://github.com/ShadowTheAge/dolphin-git-dialogs) |
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
 | License | MIT | GPL-2.0-only | MIT |
@@ -79,7 +79,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 
 ### Commit dialog
 
-| | git-commit-dialog | KortoiseGit | dolphin-git-dialogs |
+| | git_commit | KortoiseGit | dolphin-git-dialogs |
 |---|---|---|---|
 | Only the files of the clicked paths | Yes | Yes | Yes |
 | "Whole Project" switch | Yes | No | Yes |
@@ -98,3 +98,23 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 | Push | "Commit & push" button | In the menu after the commit | Button after the commit |
 | Commit method | `git commit --only` with the checked paths | Index steps as TortoiseGit, then `git commit` | `git add`, then `git commit --only` with the checked paths |
 | Window size kept | Yes | No | Yes |
+
+### Push dialog
+
+| | git_commit | KortoiseGit | dolphin-git-dialogs |
+|---|---|---|---|
+| Local branch | List, current branch at the start | Editable list, current branch at the start | List, current branch at the start |
+| Remote branch at the start | TortoiseGit setting `pushbranch`, else upstream, else same name | TortoiseGit setting `pushbranch`, else upstream, else same name | Upstream on the selected remote, else same name |
+| Push all branches | Yes | No | No |
+| All remotes in one push | Yes | No | No |
+| Arbitrary URL | Yes | Yes, with URL history | No |
+| Button to manage the remotes | No | Yes | No |
+| Force with lease | Yes | Yes | Yes |
+| Force | Yes | No | No |
+| Include tags | Yes | Yes | Yes |
+| Set upstream, set at the start for a branch without upstream | Yes | Yes | Yes |
+| Always push to the selected remote or remote branch | Yes | No | No |
+| Recurse submodule | Yes | No | No |
+| Push option | Yes | No | No |
+| Checks before the push | A remote or URL is given; question for "Push all branches" | A remote is given; valid branch name; warning for an empty local branch | A remote branch is given; question for a force push |
+| After the push | Progress window; after a failure the dialog stays open | Progress window; the buttons after the push are not ported yet | Live output; a hint after a rejected push |
