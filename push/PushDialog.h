@@ -24,6 +24,7 @@ public:
 // Operations
 private:
     QString Config(const QString &sKey) const;
+    void FillRemotes(const QString &sSelect);
     QStringList SelectedRemotes() const;
     void OnLocalBranchChanged(const QString &sBranch);
     void FillRemoteBranches();

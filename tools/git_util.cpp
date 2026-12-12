@@ -53,6 +53,16 @@ QString git_util::Text(const QString &sTop, const QStringList &args)
     return QString::fromUtf8(Run(sTop, args).m_output).trimmed();
 }
 
+void git_util::AddConfigCommand(QList<QStringList> &commands, const QString &sTop, const QString &sKey, const QString &sValue)
+{
+    const QString sOld = Text(sTop, {"config", "--get", sKey});
+    if ( sValue == sOld )
+    {
+        return;
+    }
+    commands << (sValue.isEmpty() ? QStringList{"config", "--unset", sKey} : QStringList{"config", sKey, sValue});
+}
+
 QStringList git_util::Lines(const QString &sTop, const QStringList &args)
 {
     return Text(sTop, args).split(QLatin1Char('\n'), Qt::SkipEmptyParts);

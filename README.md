@@ -26,7 +26,7 @@ Source code: https://github.com/slidertom/git_commit
 ![The push dialog for a repository with two remotes](docs/push-dialog.png)
 
 - Ref: the local branch, the remote branch, "Push all branches".
-- Destination: a remote, all remotes of the repository, or an arbitrary URL.
+- Destination: a remote, all remotes of the repository, or an arbitrary URL. "Manage" opens the Manage Remotes dialog.
 - Options: "Force with lease", "Force", "Include Tags", "Set upstream/track remote branch", "Always push to the selected remote for this local branch", "Always push to the selected remote branch for this local branch", "Recurse submodule", "Push option".
 - The remote, the remote branch and the options follow the local branch: its push remote, its upstream, and its TortoiseGit setting `branch.<name>.pushbranch`.
 - The dialog keeps the last remote of each repository.
@@ -36,12 +36,21 @@ Source code: https://github.com/slidertom/git_commit
 
 ![The pull dialog for a repository with an upstream branch](docs/pull-dialog.png)
 
-- Remote: a remote or an arbitrary URL, and the remote branch.
+- Remote: a remote or an arbitrary URL, and the remote branch. "Manage Remotes" opens the Manage Remotes dialog.
 - Options: "No Fast Forward", "Fast Forward Only", "Squash", "No Commit", "Rebase", "Tags" and "Prune". "Depth" shows for a shallow clone.
 - "Tags" and "Prune" have three states: on, off, or the setting of git.
 - The remote and the remote branch come from the upstream of the current branch, else from the last pull. "Rebase" comes from `branch.<name>.rebase` or `pull.rebase`.
 - The dialog keeps the last remote and "Fast Forward Only" of each repository.
 - A progress window shows the git commands and their output.
+
+## Manage Remotes
+
+![The Manage Remotes dialog](docs/remotes-dialog.png)
+
+- The push and the pull dialog open it, as the remote page of the TortoiseGit settings.
+- "Add New/Save" adds a remote, or saves the URL, push URL, tag fetch mode, prune and push default of a remote. After an add, it asks for a fetch of the new remote.
+- "Rename" and "Remove" use `git remote rename` and `git remote remove`.
+- Changes that are not saved cause a question before another remote or the end of the dialog.
 
 ## Log dialog: git-log-dialog
 
@@ -74,7 +83,7 @@ A file manager can start the programs from menu items with the selected paths. F
 - `push/`: the push dialog.
 - `pull/`: the pull dialog.
 - `log/`: the log dialog.
-- `tools/`: the code that the dialogs share: git commands, the progress window, the diff window, the start in a repository.
+- `tools/`: the code that the dialogs share: git commands, the progress window, the diff window, the Manage Remotes dialog, the start in a repository.
 
 ## Build and install
 
@@ -137,7 +146,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 | Push all branches | Yes | No | No |
 | All remotes in one push | Yes | No | No |
 | Arbitrary URL | Yes | Yes, with URL history | No |
-| Button to manage the remotes | No | Yes | No |
+| Button to manage the remotes | Yes | Yes | No |
 | Force with lease | Yes | Yes | Yes |
 | Force | Yes | No | No |
 | Include tags | Yes | Yes | Yes |
@@ -154,7 +163,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 |---|---|---|---|
 | Remote | A remote, last remote kept | A remote, last remote kept | A remote |
 | Arbitrary URL | Yes | Yes, with URL history | No |
-| Link to manage the remotes | No | Yes | No |
+| Link to manage the remotes | Yes | Yes | No |
 | Remote branch at the start | Upstream, else same name | Upstream, else same name | Upstream, else same name |
 | Merge, rebase or fast-forward only | Checkboxes "Rebase" and "Fast Forward Only" | Checkboxes "Launch Rebase After Fetch" and "Fast Forward Only" | Three choices: merge, rebase, fast-forward only |
 | No Fast Forward | Yes | Yes | No |

@@ -63,6 +63,10 @@ namespace git_util
     // Empty when git gives no output, for example for a configuration key that is not set.
     QString Text(const QString &sTop, const QStringList &args);
 
+    // Adds to commands the git command that gives the configuration key sKey the value sValue, when the value is new.
+    // An empty value removes the key.
+    void AddConfigCommand(QList<QStringList> &commands, const QString &sTop, const QString &sKey, const QString &sValue);
+
     // The lines of the standard output of "git <args>", without empty lines.
     QStringList Lines(const QString &sTop, const QStringList &args);
 

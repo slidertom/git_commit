@@ -14,6 +14,7 @@
 #include <QSettings>
 #include <QVBoxLayout>
 
+#include "RemotesDialog.h"
 #include "RunDialog.h"
 #include "git_util.h"
 #include "repository.h"
@@ -23,17 +24,6 @@ using widget_util::IsOn;
 
 // The name of the local branch in the "Local" list for a detached HEAD.
 static const char *const DETACHED_HEAD = "HEAD";
-
-// Adds to commands the git command that gives the configuration key sKey the value sValue. An empty value removes the key.
-static void SetConfig(QList<QStringList> &commands, const QString &sTop, const QString &sKey, const QString &sValue)
-{
-    const QString sOld = git_util::Text(sTop, {"config", "--get", sKey});
-    if ( sValue == sOld )
-    {
-        return;
-    }
-    commands << (sValue.isEmpty() ? QStringList{"config", "--unset", sKey} : QStringList{"config", sKey, sValue});
-}
 
 CPushDialog::CPushDialog(const QString &sTop, const QString &sTitlePath)
     : m_sTop(sTop)
@@ -63,26 +53,19 @@ CPushDialog::CPushDialog(const QString &sTop, const QString &sTitlePath)
     m_pRemoteMode = new QRadioButton(tr("Remote:"));
     m_pRemoteMode->setChecked(true);
     m_pRemote = new QComboBox;
-    const QStringList remotes = git_util::Lines(m_sTop, {"remote"});
-    // As in TortoiseGit, a repository with more than one remote can push to all of them.
-    if ( remotes.size() > 1 )
-    {
-        m_pRemote->addItem(tr("- All remotes -"), remotes);
-    }
-    for (const QString &sRemote : remotes)
-    {
-        m_pRemote->addItem(sRemote, QStringList{sRemote});
-    }
-    // As in TortoiseGit: the remote of the last push, else no remote when there is a choice.
-    m_pRemote->setCurrentIndex(remotes.size() == 1 ? 0 : m_pRemote->findText(QSettings().value(QStringLiteral("lastRemote/") + repository::SettingsKey(m_sTop)).toString()));
+    FillRemotes(QSettings().value(QStringLiteral("lastRemote/") + repository::SettingsKey(m_sTop)).toString());
+    // As in TortoiseGit, "Manage" opens the remote settings of the repository.
+    auto *pManage = new QPushButton(tr("Manage"));
+    pManage->setAutoDefault(false);
     m_pUrlMode = new QRadioButton(tr("Arbitrary URL:"));
     m_pUrl = new QLineEdit;
     auto *pDestinationGroup = new QGroupBox(tr("Destination"));
     auto *pDestinationLayout = new QGridLayout(pDestinationGroup);
     pDestinationLayout->addWidget(m_pRemoteMode, 0, 0);
     pDestinationLayout->addWidget(m_pRemote, 0, 1);
+    pDestinationLayout->addWidget(pManage, 0, 2);
     pDestinationLayout->addWidget(m_pUrlMode, 1, 0);
-    pDestinationLayout->addWidget(m_pUrl, 1, 1);
+    pDestinationLayout->addWidget(m_pUrl, 1, 1, 1, 2);
     pDestinationLayout->setColumnStretch(1, 1);
 
     m_pForceWithLease = new QCheckBox(tr("Force with lease"));
@@ -161,6 +144,12 @@ CPushDialog::CPushDialog(const QString &sTop, const QString &sTitlePath)
     }
     connect(m_pUrlMode, &QRadioButton::toggled, this, &CPushDialog::UpdateEnabled);
     connect(m_pRemote, &QComboBox::currentIndexChanged, this, &CPushDialog::UpdateEnabled);
+    connect(pManage, &QPushButton::clicked, this, [this]
+    {
+        CRemotesDialog remotesDialog(m_sTop, m_pRemote->currentText(), *this);
+        remotesDialog.exec();
+        FillRemotes(m_pRemote->currentText());
+    });
     connect(pButtons, &QDialogButtonBox::accepted, this, &CPushDialog::Push);
     connect(pButtons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -176,6 +165,24 @@ CPushDialog::~CPushDialog()
 QString CPushDialog::Config(const QString &sKey) const
 {
     return git_util::Text(m_sTop, {"config", "--get", sKey});
+}
+
+// The list of "Remote" in "Destination". sSelect: the remote that is selected, when it is in the list.
+void CPushDialog::FillRemotes(const QString &sSelect)
+{
+    m_pRemote->clear();
+    const QStringList remotes = git_util::Lines(m_sTop, {"remote"});
+    // As in TortoiseGit, a repository with more than one remote can push to all of them.
+    if ( remotes.size() > 1 )
+    {
+        m_pRemote->addItem(tr("- All remotes -"), remotes);
+    }
+    for (const QString &sRemote : remotes)
+    {
+        m_pRemote->addItem(sRemote, QStringList{sRemote});
+    }
+    // As in TortoiseGit: the single remote, else sSelect, else no remote when there is a choice.
+    m_pRemote->setCurrentIndex(remotes.size() == 1 ? 0 : m_pRemote->findText(sSelect));
 }
 
 // The remotes of the push. An arbitrary URL is not a remote.
@@ -274,11 +281,11 @@ void CPushDialog::Push()
     const QString sKey = QStringLiteral("branch.") + sLocal;
     if ( m_pSetPushRemote->isEnabled() )
     {
-        SetConfig(commands, m_sTop, sKey + ".pushRemote", m_pSetPushRemote->isChecked() ? remotes.first() : QString());
+        git_util::AddConfigCommand(commands, m_sTop, sKey + ".pushRemote", m_pSetPushRemote->isChecked() ? remotes.first() : QString());
     }
     if ( m_pSetPushBranch->isEnabled() )
     {
-        SetConfig(commands, m_sTop, sKey + ".pushbranch", m_pSetPushBranch->isChecked() ? sRemoteBranch : QString());
+        git_util::AddConfigCommand(commands, m_sTop, sKey + ".pushbranch", m_pSetPushBranch->isChecked() ? sRemoteBranch : QString());
     }
 
     // The order of the options is the order of TortoiseGit.

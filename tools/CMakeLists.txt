@@ -3,6 +3,7 @@ add_library(git_dialog_tools STATIC
     diff_window.cpp
     file_status.cpp
     git_util.cpp
+    RemotesDialog.cpp
     repository.cpp
     RunDialog.cpp
     widget_util.cpp

@@ -16,6 +16,7 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
+#include "RemotesDialog.h"
 #include "RunDialog.h"
 #include "git_util.h"
 #include "repository.h"
@@ -43,7 +44,8 @@ CPullDialog::CPullDialog(const QString &sTop, const QString &sTitlePath)
     m_pRemoteMode = new QRadioButton(tr("Remote:"));
     m_pRemoteMode->setChecked(true);
     m_pRemote = new QComboBox;
-    m_pRemote->addItems(git_util::Lines(m_sTop, {"remote"}));
+    // As in TortoiseGit, "Manage Remotes" opens the remote settings of the repository.
+    auto *pManage = new QLabel(QStringLiteral("<a href=\"manage\">%1</a>").arg(tr("Manage Remotes")));
     m_pUrlMode = new QRadioButton(tr("Arbitrary URL:"));
     m_pUrl = new QLineEdit;
     m_pRemoteBranch = new QComboBox;
@@ -52,10 +54,11 @@ CPullDialog::CPullDialog(const QString &sTop, const QString &sTitlePath)
     auto *pRemoteLayout = new QGridLayout(pRemoteGroup);
     pRemoteLayout->addWidget(m_pRemoteMode, 0, 0);
     pRemoteLayout->addWidget(m_pRemote, 0, 1);
+    pRemoteLayout->addWidget(pManage, 0, 2);
     pRemoteLayout->addWidget(m_pUrlMode, 1, 0);
-    pRemoteLayout->addWidget(m_pUrl, 1, 1);
+    pRemoteLayout->addWidget(m_pUrl, 1, 1, 1, 2);
     pRemoteLayout->addWidget(new QLabel(tr("Remote Branch:")), 2, 0);
-    pRemoteLayout->addWidget(m_pRemoteBranch, 2, 1);
+    pRemoteLayout->addWidget(m_pRemoteBranch, 2, 1, 1, 2);
     pRemoteLayout->setColumnStretch(1, 1);
 
     m_pNoFastForward = new QCheckBox(tr("No Fast Forward"));
@@ -105,8 +108,8 @@ CPullDialog::CPullDialog(const QString &sTop, const QString &sTitlePath)
     // As in TortoiseGit: the upstream of the current branch, else the remote of the last pull and the branch with the same name.
     const QString sBranch = git_util::Text(m_sTop, {"branch", "--show-current"});
     const QString sUpstream = git_util::UpstreamBranch(m_sTop, sBranch);
-    const int nUpstreamRemote = m_pRemote->findText(git_util::Text(m_sTop, {"config", "--get", "branch." + sBranch + ".remote"}));
-    m_pRemote->setCurrentIndex(nUpstreamRemote >= 0 ? nUpstreamRemote : std::max(0, m_pRemote->findText(settings.value(QStringLiteral("lastRemote/") + sRepoKey).toString())));
+    const QString sUpstreamRemote = git_util::Text(m_sTop, {"config", "--get", "branch." + sBranch + ".remote"});
+    FillRemotes(git_util::Lines(m_sTop, {"remote"}).contains(sUpstreamRemote) ? sUpstreamRemote : settings.value(QStringLiteral("lastRemote/") + sRepoKey).toString());
     FillRemoteBranches();
     m_pRemoteBranch->setCurrentText(sUpstream.isEmpty() ? sBranch : sUpstream);
 
@@ -128,6 +131,12 @@ CPullDialog::CPullDialog(const QString &sTop, const QString &sTitlePath)
     {
         connect(pBox, &QCheckBox::toggled, this, &CPullDialog::UpdateEnabled);
     }
+    connect(pManage, &QLabel::linkActivated, this, [this]
+    {
+        CRemotesDialog remotesDialog(m_sTop, m_pRemote->currentText(), *this);
+        remotesDialog.exec();
+        FillRemotes(m_pRemote->currentText());
+    });
     connect(pButtons, &QDialogButtonBox::accepted, this, &CPullDialog::Pull);
     connect(pButtons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     UpdateEnabled();
@@ -136,6 +145,14 @@ CPullDialog::CPullDialog(const QString &sTop, const QString &sTitlePath)
 CPullDialog::~CPullDialog()
 {
     QSettings().setValue("geometry", saveGeometry());
+}
+
+// The list of "Remote": sSelect is selected when it is in the list, else the first remote.
+void CPullDialog::FillRemotes(const QString &sSelect)
+{
+    m_pRemote->clear();
+    m_pRemote->addItems(git_util::Lines(m_sTop, {"remote"}));
+    m_pRemote->setCurrentIndex(std::max(0, m_pRemote->findText(sSelect)));
 }
 
 // The list of "Remote Branch" has the branches of the selected remote. An arbitrary URL has no known branches.

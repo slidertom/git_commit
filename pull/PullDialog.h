@@ -23,6 +23,7 @@ public:
 
 // Operations
 private:
+    void FillRemotes(const QString &sSelect);
     void FillRemoteBranches();
     void UpdateEnabled();
     void Pull();
