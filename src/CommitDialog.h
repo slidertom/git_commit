@@ -37,6 +37,8 @@ private:
     void SetBusy(bool bBusy);
     void OnStatusFinished(int nExitCode);
     void OnNumstatFinished(int nExitCode, QProcess::ExitStatus nExitStatus);
+    QString UpdateBranch();
+    void OnNewBranchToggled(bool bChecked);
     void OnAmendToggled(bool bChecked);
     void OnSignOff();
     void OnMessageMenu(QMenu &menu);
@@ -57,6 +59,9 @@ private:
     QString m_sSavedMessage;  // the message before "Amend Last Commit" was set
     QProcess m_statusProc;
     QProcess m_numstatProc;
+    QLabel *m_pBranchName;
+    QCheckBox *m_pNewBranch;
+    QLineEdit *m_pNewBranchName;
     CMessageEdit *m_pMessage;
     QCheckBox *m_pAmend;
     QCheckBox *m_pSetAuthorDate;

@@ -117,9 +117,23 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     setWindowTitle(tr("%1 - Commit").arg(sTitlePath));
     setWindowFlags(windowFlags() | Qt::WindowMinMaxButtonsHint);
 
-    // A detached HEAD has no branch name.
-    const QString sBranch = QString::fromUtf8(git_util::Run(m_sTop, {"branch", "--show-current"}).m_output).trimmed();
-    auto *pBranchLabel = new QLabel(tr("Commit to: <b>%1</b>").arg(sBranch.isEmpty() ? tr("(no branch)") : sBranch.toHtmlEscaped()));
+    m_pBranchName = new QLabel;
+    m_pBranchName->setTextFormat(Qt::PlainText);
+    QFont branchFont = m_pBranchName->font();
+    branchFont.setBold(true);
+    m_pBranchName->setFont(branchFont);
+    UpdateBranch();
+    m_pNewBranchName = new QLineEdit;
+    m_pNewBranchName->hide();
+    m_pNewBranch = new QCheckBox(tr("new branch"));
+    // As in TortoiseGit: no new branch while a merge is not complete.
+    m_pNewBranch->setEnabled(!git_util::Run(m_sTop, {"rev-parse", "-q", "--verify", "MERGE_HEAD"}).m_bOk);
+    auto *pBranchRow = new QHBoxLayout;
+    pBranchRow->addWidget(new QLabel(tr("Commit to:")));
+    pBranchRow->addWidget(m_pBranchName);
+    pBranchRow->addWidget(m_pNewBranchName, 1);
+    pBranchRow->addWidget(m_pNewBranch);
+    pBranchRow->addStretch(1);
 
     m_pMessage = new CMessageEdit;
     m_pAmend = new QCheckBox(tr("Amend Last Commit"));
@@ -198,7 +212,7 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     pButtons->addWidget(pCancel);
 
     auto *pLayout = new QVBoxLayout(this);
-    pLayout->addWidget(pBranchLabel);
+    pLayout->addLayout(pBranchRow);
     pLayout->addWidget(pSplitter, 1);
     pLayout->addLayout(pButtons);
 
@@ -207,6 +221,7 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
 
     connect(&m_statusProc, &QProcess::finished, this, &CCommitDialog::OnStatusFinished);
     connect(&m_numstatProc, &QProcess::finished, this, &CCommitDialog::OnNumstatFinished);
+    connect(m_pNewBranch, &QCheckBox::toggled, this, &CCommitDialog::OnNewBranchToggled);
     connect(m_pAmend, &QCheckBox::toggled, this, &CCommitDialog::OnAmendToggled);
     connect(pSignOff, &QPushButton::clicked, this, &CCommitDialog::OnSignOff);
     connect(m_pMessage, &CMessageEdit::ContextMenuOpens, this, &CCommitDialog::OnMessageMenu);
@@ -334,6 +349,25 @@ void CCommitDialog::OnNumstatFinished(int /*nExitCode*/, QProcess::ExitStatus nE
         }
         pItem->setData(COL_LINES_ADDED, Qt::DisplayRole, itCount->m_added);
         pItem->setData(COL_LINES_REMOVED, Qt::DisplayRole, itCount->m_removed);
+    }
+}
+
+// Shows the current branch after "Commit to:" and gives its name. A detached HEAD has no branch name.
+QString CCommitDialog::UpdateBranch()
+{
+    const QString sBranch = QString::fromUtf8(git_util::Run(m_sTop, {"branch", "--show-current"}).m_output).trimmed();
+    m_pBranchName->setText(sBranch.isEmpty() ? tr("(no branch)") : sBranch);
+    return sBranch;
+}
+
+// As in TortoiseGit, the name field of the new branch takes the place of the current branch name.
+void CCommitDialog::OnNewBranchToggled(bool bChecked)
+{
+    m_pBranchName->setVisible(!bChecked);
+    m_pNewBranchName->setVisible(bChecked);
+    if ( bChecked )
+    {
+        m_pNewBranchName->setFocus();
     }
 }
 
@@ -571,6 +605,13 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
     QTemporaryFile messageFile, addFile, commitFile;
     WriteFile(messageFile, sMessage.toUtf8());
     QList<QStringList> commands;
+    const QString sNewBranch = m_pNewBranchName->text().trimmed();
+    if ( m_pNewBranch->isChecked() )
+    {
+        // As in TortoiseGit, the branch starts before the commit. git examines the name: an empty name,
+        // a name that is not valid and the name of a branch that exists stop the commands here.
+        commands << QStringList{"switch", "-c", sNewBranch};
+    }
     QStringList commit {"commit", "-F", messageFile.fileName()};
     if ( m_pAmend->isChecked() )
     {
@@ -608,7 +649,17 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
     commands << commit;
     if ( bPush )
     {
-        commands << QStringList{"push"};
+        QStringList push {"push"};
+        if ( m_pNewBranch->isChecked() )
+        {
+            // A new branch has no remote branch. It goes to the remote of the branch that it starts from.
+            const QString sRemote = QString::fromUtf8(git_util::Run(m_sTop, {"config", "--get", "branch." + m_pBranchName->text() + ".remote"}).m_output).trimmed();
+            if ( !sRemote.isEmpty() )
+            {
+                push << "--set-upstream" << sRemote << sNewBranch;
+            }
+        }
+        commands << push;
     }
 
     CRunDialog runDialog(m_sTop, commands, *this);
@@ -624,6 +675,12 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
     {
         m_pAmend->setChecked(false);
         m_pMessage->clear();
+    }
+    // The new branch can exist also after an error of a later command: then the next commit goes to it.
+    if ( m_pNewBranch->isChecked() && UpdateBranch() == sNewBranch )
+    {
+        m_pNewBranch->setChecked(false);
+        m_pNewBranchName->clear();
     }
     LoadStatus();
 }

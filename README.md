@@ -13,6 +13,7 @@ This project is not related to the TortoiseGit project. It is not affiliated wit
 - Message field with completion of file names and paths, after three characters or with Ctrl+Space.
 - Recent messages of the repository: "Paste last message" and "Paste recent message..." in the menu of the message field.
 - "Amend Last Commit", "Add Signed-off-by", "Set author date", "Set author".
+- "new branch": the commit goes to a new branch that starts from the current one.
 - A double-click on a file shows its differences. File menu: compare, unified diff, revert, open.
 - "Commit", "ReCommit" and "Commit & push". A progress window shows the git commands and their output.
 
@@ -52,5 +53,5 @@ Compared on 2026-12-12, from the README and the commit dialog source of each pro
 | Set author and author date | Yes | No | No |
 | Recent messages | Yes | Yes | Yes |
 | Add Signed-off-by | Yes | Yes | No |
-| New branch at commit | No | No | Yes |
+| New branch at commit | Yes | No | Yes |
 | Push | "Commit & push" button | In the menu after the commit | Button after the commit |
