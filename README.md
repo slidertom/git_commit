@@ -1,6 +1,6 @@
 # git_commit
 
-Git commit and push dialogs for Linux, written in C++ with Qt 6. Their layout and functions follow the commit and push dialogs of TortoiseGit.
+Git commit, push and pull dialogs for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push and pull dialogs of TortoiseGit.
 
 This project is not related to the TortoiseGit project. It is not affiliated with TortoiseGit and contains no TortoiseGit code.
 
@@ -32,22 +32,35 @@ Source code: https://github.com/slidertom/git_commit
 - The dialog keeps the last remote of each repository.
 - A progress window shows the git commands and their output.
 
+## Pull dialog: git-pull-dialog
+
+![The pull dialog for a repository with an upstream branch](docs/pull-dialog.png)
+
+- Remote: a remote or an arbitrary URL, and the remote branch.
+- Options: "No Fast Forward", "Fast Forward Only", "Squash", "No Commit", "Rebase", "Tags" and "Prune". "Depth" shows for a shallow clone.
+- "Tags" and "Prune" have three states: on, off, or the setting of git.
+- The remote and the remote branch come from the upstream of the current branch, else from the last pull. "Rebase" comes from `branch.<name>.rebase` or `pull.rebase`.
+- The dialog keeps the last remote and "Fast Forward Only" of each repository.
+- A progress window shows the git commands and their output.
+
 ## Use
 
 ```
 git-commit-dialog [<file or folder>...]
 git-push-dialog [<file or folder>]
+git-pull-dialog [<file or folder>]
 ```
 
 Without a path, a dialog is for the current folder.
 
-A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F` and `Exec=<full path>/git-push-dialog %f`.
+A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f` and `Exec=<full path>/git-pull-dialog %f`.
 
 ## Sources
 
 - `commit/`: the commit dialog.
 - `push/`: the push dialog.
-- `tools/`: the code that both dialogs use: git commands, the progress window, the start in a repository.
+- `pull/`: the pull dialog.
+- `tools/`: the code that the dialogs share: git commands, the progress window, the start in a repository.
 
 ## Build and install
 
@@ -74,7 +87,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
 | License | MIT | GPL-2.0-only | MIT |
-| Scope | Commit and push dialogs | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
+| Scope | Commit, push and pull dialogs | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
 | Dolphin | Service menu items | Plugin with status icons and menu | Service menu |
 | Install | `sh install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
 | Automatic tests | No | Yes | Yes |
@@ -120,3 +133,19 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 | Push option | Yes | No | No |
 | Checks before the push | A remote or URL is given; question for "Push all branches" | A remote is given; valid branch name; warning for an empty local branch | A remote branch is given; question for a force push |
 | After the push | Progress window; after a failure the dialog stays open | Progress window; the buttons after the push are not ported yet | Live output; a hint after a rejected push |
+
+### Pull dialog
+
+| | git_commit | KortoiseGit | dolphin-git-dialogs |
+|---|---|---|---|
+| Remote | A remote, last remote kept | A remote, last remote kept | A remote |
+| Arbitrary URL | Yes | Yes, with URL history | No |
+| Link to manage the remotes | No | Yes | No |
+| Remote branch at the start | Upstream, else same name | Upstream, else same name | Upstream, else same name |
+| Merge, rebase or fast-forward only | Checkboxes "Rebase" and "Fast Forward Only" | Checkboxes "Launch Rebase After Fetch" and "Fast Forward Only" | Three choices: merge, rebase, fast-forward only |
+| No Fast Forward | Yes | Yes | No |
+| Squash, No Commit | Yes | Yes | No |
+| Tags, Prune with three states | Yes | Yes, with the setting of git shown | No |
+| Depth for a shallow clone | Yes | Yes | No |
+| Stash of local changes before the pull | No | No | Yes, checked at the start |
+| After a pull with conflicts | Progress window with the output of git | Not checked | Opens the window to resolve the conflicts |

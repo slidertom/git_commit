@@ -63,6 +63,15 @@ namespace git_util
     // Empty when git gives no output, for example for a configuration key that is not set.
     QString Text(const QString &sTop, const QStringList &args);
 
+    // The lines of the standard output of "git <args>", without empty lines.
+    QStringList Lines(const QString &sTop, const QStringList &args);
+
+    // The branch names of the remote-tracking branches of sRemote, without "HEAD".
+    QStringList RemoteBranches(const QString &sTop, const QString &sRemote);
+
+    // The name of the upstream branch on its remote of the local branch sBranch. Empty for a branch without upstream.
+    QString UpstreamBranch(const QString &sTop, const QString &sBranch);
+
     // Reads the output of "git status --porcelain=v2 -z".
     QList<CStatusEntry> ParseStatus(const QByteArray &output);
 

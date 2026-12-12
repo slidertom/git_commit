@@ -103,5 +103,8 @@ void CRunDialog::OnFinished(int nExitCode)
     m_pOutput->appendHtml(m_bSuccess
         ? tr("<b style=\"color:#0000c0\">Success</b>")
         : tr("<b style=\"color:#c00000\">git did not exit cleanly (exit code %1)</b>").arg(nExitCode));
+    // appendHtml does not scroll: the result line is the last line and must be visible.
+    m_pOutput->moveCursor(QTextCursor::End);
+    m_pOutput->ensureCursorVisible();
     m_pButton->setText(tr("Close"));
 }

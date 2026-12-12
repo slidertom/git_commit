@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Pull
+Comment=Pull dialog for a Git repository
+Exec=git-pull-dialog %f
+Icon=vcs-pull
+NoDisplay=true

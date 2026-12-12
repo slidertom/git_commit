@@ -17,18 +17,12 @@
 #include "RunDialog.h"
 #include "git_util.h"
 #include "repository.h"
+#include "widget_util.h"
+
+using widget_util::IsOn;
 
 // The name of the local branch in the "Local" list for a detached HEAD.
 static const char *const DETACHED_HEAD = "HEAD";
-
-// git keeps the upstream branch in branch.<name>.merge as a full ref name.
-static const QLatin1String HEADS_PREFIX("refs/heads/");
-
-// A checkbox that is in use: a disabled checkbox keeps its check mark, but the push does not use it.
-static bool IsOn(const QCheckBox &box)
-{
-    return box.isEnabled() && box.isChecked();
-}
 
 // Adds to commands the git command that gives the configuration key sKey the value sValue. An empty value removes the key.
 static void SetConfig(QList<QStringList> &commands, const QString &sTop, const QString &sKey, const QString &sValue)
@@ -47,7 +41,7 @@ CPushDialog::CPushDialog(const QString &sTop, const QString &sTitlePath)
     setWindowTitle(tr("%1 - Push").arg(sTitlePath));
 
     m_pLocalBranch = new QComboBox;
-    m_pLocalBranch->addItems(git_util::Text(m_sTop, {"for-each-ref", "--format=%(refname:short)", "refs/heads"}).split(QLatin1Char('\n'), Qt::SkipEmptyParts));
+    m_pLocalBranch->addItems(git_util::Lines(m_sTop, {"for-each-ref", "--format=%(refname:short)", "refs/heads"}));
     const QString sCurrent = git_util::Text(m_sTop, {"branch", "--show-current"});
     if ( sCurrent.isEmpty() )
     {
@@ -69,7 +63,7 @@ CPushDialog::CPushDialog(const QString &sTop, const QString &sTitlePath)
     m_pRemoteMode = new QRadioButton(tr("Remote:"));
     m_pRemoteMode->setChecked(true);
     m_pRemote = new QComboBox;
-    const QStringList remotes = git_util::Text(m_sTop, {"remote"}).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    const QStringList remotes = git_util::Lines(m_sTop, {"remote"});
     // As in TortoiseGit, a repository with more than one remote can push to all of them.
     if ( remotes.size() > 1 )
     {
@@ -211,17 +205,17 @@ void CPushDialog::OnLocalBranchChanged(const QString &sBranch)
 
     // TortoiseGit keeps "Always push to the selected remote branch" in branch.<name>.pushbranch.
     QString sRemoteBranch = Config(sKey + ".pushbranch");
-    const QString sMerge = Config(sKey + ".merge");
+    const QString sUpstream = git_util::UpstreamBranch(m_sTop, sBranch);
     if ( sRemoteBranch.isEmpty() )
     {
-        sRemoteBranch = sMerge.isEmpty() ? sBranch : sMerge.mid(HEADS_PREFIX.size());
+        sRemoteBranch = sUpstream.isEmpty() ? sBranch : sUpstream;
     }
     m_pRemoteBranch->setCurrentText(sRemoteBranch);
 
     m_pSetPushRemote->setChecked(!Config(sKey + ".pushRemote").isEmpty());
     m_pSetPushBranch->setChecked(!Config(sKey + ".pushbranch").isEmpty());
     // As in TortoiseGit: a branch without an upstream gets one with this push.
-    m_pSetUpstream->setChecked(sMerge.isEmpty());
+    m_pSetUpstream->setChecked(sUpstream.isEmpty());
     UpdateEnabled();
 }
 
@@ -233,9 +227,7 @@ void CPushDialog::FillRemoteBranches()
     const QStringList remotes = SelectedRemotes();
     if ( remotes.size() == 1 )
     {
-        QStringList branches = git_util::Text(m_sTop, {"for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/" + remotes.first()}).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        branches.removeAll(QStringLiteral("HEAD"));
-        m_pRemoteBranch->addItems(branches);
+        m_pRemoteBranch->addItems(git_util::RemoteBranches(m_sTop, remotes.first()));
     }
     m_pRemoteBranch->setCurrentText(sText);
 }

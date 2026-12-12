@@ -53,6 +53,25 @@ QString git_util::Text(const QString &sTop, const QStringList &args)
     return QString::fromUtf8(Run(sTop, args).m_output).trimmed();
 }
 
+QStringList git_util::Lines(const QString &sTop, const QStringList &args)
+{
+    return Text(sTop, args).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+}
+
+QStringList git_util::RemoteBranches(const QString &sTop, const QString &sRemote)
+{
+    QStringList branches = Lines(sTop, {"for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/" + sRemote});
+    branches.removeAll(QStringLiteral("HEAD"));
+    return branches;
+}
+
+QString git_util::UpstreamBranch(const QString &sTop, const QString &sBranch)
+{
+    // git keeps the upstream branch in branch.<name>.merge as a full ref name.
+    static const QLatin1String HEADS_PREFIX("refs/heads/");
+    return Text(sTop, {"config", "--get", "branch." + sBranch + ".merge"}).mid(HEADS_PREFIX.size());
+}
+
 QList<CStatusEntry> git_util::ParseStatus(const QByteArray &output)
 {
     QList<CStatusEntry> entries;
