@@ -48,18 +48,37 @@ MIT License, see [LICENSE](LICENSE). The license permits commercial and non-comm
 
 ## Similar projects
 
-Compared on 2026-12-12, from the README and the commit dialog source of each project. The other two projects were not run.
+Compared on 2026-12-12, from the README and the source of each project. The other two projects were not run. Last commit at the time of the compare: KortoiseGit 2026-11-12, dolphin-git-dialogs 2026-12-11.
+
+### Project
 
 | | git-commit-dialog | [KortoiseGit](https://github.com/xwize/KortoiseGit) | [dolphin-git-dialogs](https://github.com/ShadowTheAge/dolphin-git-dialogs) |
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
-| Scope | Commit dialog only | Port of TortoiseGit: log, push, pull, rebase, merge and more | Commit, log, checkout, merge, resolve, fetch, pull, push |
+| License | MIT | GPL-2.0-only | MIT |
+| Scope | Commit dialog only | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
 | Dolphin | Service menu item | Plugin with status icons and menu | Service menu |
+| Install | `sh install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
+| Automatic tests | No | Yes | Yes |
+
+### Commit dialog
+
+| | git-commit-dialog | KortoiseGit | dolphin-git-dialogs |
+|---|---|---|---|
+| Only the files of the clicked paths | Yes | Yes | Yes |
 | "Whole Project" switch | Yes | No | Yes |
-| Check links by status | Yes | No | No |
+| Unversioned files, not checked at start | Yes | Yes | Yes |
+| Lines added and removed | Yes | Yes | Yes |
+| Check links | All, None, Unversioned, Versioned, Added, Deleted, Modified | All, None | All, None |
 | Completion of files and paths in the message | Yes | No | No |
-| Set author and author date | Yes | No | No |
 | Recent messages | Yes | Yes | Yes |
+| Amend | Yes | Yes | Yes |
 | Add Signed-off-by | Yes | Yes | No |
+| Set author and author date | Yes | No | No |
 | New branch at commit | Yes | No | Yes |
+| Double-click on a file | Kommit diff window, or unified diff | `git difftool`, conflict editor for a conflict | External diff tool, or built-in diff |
+| File menu | Compare, unified diff, revert, open | Compare, revert, add, delete, show log, open, open with, explore, conflict commands | Diff, open, open folder, copy path, discard, delete unversioned |
+| ReCommit | Yes | Yes, in the menu after the commit | No |
 | Push | "Commit & push" button | In the menu after the commit | Button after the commit |
+| Commit method | `git commit --only` with the checked paths | Index steps as TortoiseGit, then `git commit` | `git add`, then `git commit --only` with the checked paths |
+| Window size kept | Yes | No | Yes |
