@@ -6,9 +6,9 @@ This project is not related to the TortoiseGit project. It is not affiliated wit
 
 Source code: https://github.com/slidertom/git_commit
 
-![The commit dialog for the folder src of a repository](docs/screenshot.png)
-
 ## Commit dialog: git-commit-dialog
+
+![The commit dialog for the folder src of a repository](docs/commit-dialog.png)
 
 - Shows the changed files of the given files and folders, with a checkbox for each file. Only the checked files go into the commit.
 - Columns: path, extension, status, lines added, lines removed.
@@ -22,6 +22,8 @@ Source code: https://github.com/slidertom/git_commit
 - "Commit", "ReCommit" and "Commit & push". A progress window shows the git commands and their output.
 
 ## Push dialog: git-push-dialog
+
+![The push dialog for a repository with two remotes](docs/push-dialog.png)
 
 - Ref: the local branch, the remote branch, "Push all branches".
 - Destination: a remote, all remotes of the repository, or an arbitrary URL.
