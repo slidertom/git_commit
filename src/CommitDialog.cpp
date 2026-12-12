@@ -2,6 +2,7 @@
 
 #include <QAction>
 #include <QCheckBox>
+#include <QDateTimeEdit>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -10,6 +11,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
@@ -119,10 +121,26 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
 
     m_pMessage = new CMessageEdit;
     m_pAmend = new QCheckBox(tr("Amend Last Commit"));
+    // As in TortoiseGit, the two fields are for use only when their checkbox is set.
+    m_pSetAuthorDate = new QCheckBox(tr("Set author date"));
+    m_pAuthorDate = new QDateTimeEdit(QDateTime::currentDateTime());
+    m_pAuthorDate->setDisplayFormat(QStringLiteral("yyyy-MM-dd HH:mm:ss"));
+    m_pAuthorDate->setCalendarPopup(true);
+    m_pAuthorDate->setEnabled(false);
+    m_pSetAuthor = new QCheckBox(tr("Set author"));
+    // git prints the author of a new commit as "Name <e-mail> <time>": the field starts with "Name <e-mail>".
+    const QString sIdent = QString::fromUtf8(git_util::Run(m_sTop, {"var", "GIT_AUTHOR_IDENT"}).m_output);
+    m_pAuthor = new QLineEdit(sIdent.left(sIdent.indexOf(QLatin1Char('>')) + 1));
+    m_pAuthor->setEnabled(false);
     auto *pMessageGroup = new QGroupBox(tr("Message:"));
-    auto *pMessageLayout = new QVBoxLayout(pMessageGroup);
-    pMessageLayout->addWidget(m_pMessage);
-    pMessageLayout->addWidget(m_pAmend);
+    auto *pMessageLayout = new QGridLayout(pMessageGroup);
+    pMessageLayout->addWidget(m_pMessage, 0, 0, 1, 2);
+    pMessageLayout->addWidget(m_pAmend, 1, 0, 1, 2);
+    pMessageLayout->addWidget(m_pSetAuthorDate, 2, 0);
+    pMessageLayout->addWidget(m_pAuthorDate, 2, 1, Qt::AlignLeft);
+    pMessageLayout->addWidget(m_pSetAuthor, 3, 0);
+    pMessageLayout->addWidget(m_pAuthor, 3, 1);
+    pMessageLayout->setColumnStretch(1, 1);
 
     auto *pCheckLinks = new QLabel(tr("Check: <a href=\"all\">All</a> &nbsp; <a href=\"none\">None</a> &nbsp; "
         "<a href=\"unversioned\">Unversioned</a> &nbsp; <a href=\"versioned\">Versioned</a> &nbsp; "
@@ -154,7 +172,7 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     pSplitter->addWidget(pFilesGroup);
     pSplitter->setChildrenCollapsible(false);
     pSplitter->setStretchFactor(1, 1);
-    pSplitter->setSizes({200, 400});
+    pSplitter->setSizes({260, 400});
 
     // "Commit" with a menu for the other two commit commands, as in TortoiseGit.
     auto *pCommit = new QAction(tr("Commit"), this);
@@ -184,6 +202,8 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     connect(&m_statusProc, &QProcess::finished, this, &CCommitDialog::OnStatusFinished);
     connect(&m_numstatProc, &QProcess::finished, this, &CCommitDialog::OnNumstatFinished);
     connect(m_pAmend, &QCheckBox::toggled, this, &CCommitDialog::OnAmendToggled);
+    connect(m_pSetAuthorDate, &QCheckBox::toggled, m_pAuthorDate, &QWidget::setEnabled);
+    connect(m_pSetAuthor, &QCheckBox::toggled, m_pAuthor, &QWidget::setEnabled);
     connect(pCheckLinks, &QLabel::linkActivated, this, &CCommitDialog::OnCheckLink);
     connect(m_pFileList, &QTreeWidget::itemChanged, this, &CCommitDialog::UpdateCount);
     connect(m_pFileList, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *pItem) { CompareWithBase(*pItem); });
@@ -488,6 +508,14 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
     if ( m_pAmend->isChecked() )
     {
         commit << "--amend";
+    }
+    if ( m_pSetAuthorDate->isChecked() )
+    {
+        commit << QStringLiteral("--date=") + m_pAuthorDate->dateTime().toString(Qt::ISODate);
+    }
+    if ( m_pSetAuthor->isChecked() )
+    {
+        commit << QStringLiteral("--author=") + m_pAuthor->text();
     }
     if ( git_util::Run(m_sTop, {"rev-parse", "-q", "--verify", "MERGE_HEAD"}).m_bOk )
     {

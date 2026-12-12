@@ -8,7 +8,9 @@
 
 class CMessageEdit;
 class QCheckBox;
+class QDateTimeEdit;
 class QLabel;
+class QLineEdit;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -50,6 +52,10 @@ private:
     QProcess m_numstatProc;
     CMessageEdit *m_pMessage;
     QCheckBox *m_pAmend;
+    QCheckBox *m_pSetAuthorDate;
+    QDateTimeEdit *m_pAuthorDate;
+    QCheckBox *m_pSetAuthor;
+    QLineEdit *m_pAuthor;
     QTreeWidget *m_pFileList;
     QCheckBox *m_pShowUnversioned;
     QCheckBox *m_pWholeProject;
