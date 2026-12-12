@@ -12,7 +12,6 @@
 #include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QShortcut>
@@ -24,6 +23,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include "MessageEdit.h"
 #include "RunDialog.h"
 #include "diff_window.h"
 #include "git_util.h"
@@ -117,7 +117,7 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     const QString sBranch = QString::fromUtf8(git_util::Run(m_sTop, {"branch", "--show-current"}).m_output).trimmed();
     auto *pBranchLabel = new QLabel(tr("Commit to: <b>%1</b>").arg(sBranch.isEmpty() ? tr("(no branch)") : sBranch.toHtmlEscaped()));
 
-    m_pMessage = new QPlainTextEdit;
+    m_pMessage = new CMessageEdit;
     m_pAmend = new QCheckBox(tr("Amend Last Commit"));
     auto *pMessageGroup = new QGroupBox(tr("Message:"));
     auto *pMessageLayout = new QVBoxLayout(pMessageGroup);
@@ -249,12 +249,15 @@ void CCommitDialog::OnStatusFinished(int nExitCode)
     }
 
     const QList<CStatusEntry> entries = git_util::ParseStatus(m_statusProc.readAllStandardOutput());
+    QStringList words;
     {
         const QSignalBlocker blocker(m_pFileList);
         m_pFileList->setSortingEnabled(false);
         for (const CStatusEntry &entry : entries)
         {
-            const QString sExtension = QFileInfo(entry.m_sPath).suffix();
+            const QFileInfo fileInfo(entry.m_sPath);
+            const QString sExtension = fileInfo.suffix();
+            words << entry.m_sPath << fileInfo.fileName() << fileInfo.completeBaseName();
             auto *pItem = new QTreeWidgetItem(m_pFileList);
             pItem->setText(COL_PATH, entry.m_sPath);
             pItem->setText(COL_EXTENSION, sExtension.isEmpty() ? sExtension : QLatin1Char('.') + sExtension);
@@ -271,6 +274,13 @@ void CCommitDialog::OnStatusFinished(int nExitCode)
         m_pFileList->setSortingEnabled(true);
     }
     UpdateCount();
+
+    // The message field proposes the path of each file, its name, and its name without the extension.
+    // A file name that starts with a dot and has no other dot (.gitignore) has an empty name without the extension.
+    words.removeAll(QString());
+    words.removeDuplicates();
+    words.sort(Qt::CaseInsensitive);
+    m_pMessage->SetWords(words);
 
     git_util::Start(m_numstatProc, m_sTop, QStringList{"diff", "--numstat", "-z", "HEAD"} + PathArgs());
 }

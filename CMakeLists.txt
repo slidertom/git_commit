@@ -10,6 +10,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 add_executable(git-commit-dialog
     src/main.cpp
     src/CommitDialog.cpp
+    src/MessageEdit.cpp
     src/RunDialog.cpp
     src/diff_window.cpp
     src/git_util.cpp

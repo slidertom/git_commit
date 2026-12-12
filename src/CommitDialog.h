@@ -6,9 +6,9 @@
 #include <QProcess>
 #include <QStringList>
 
+class CMessageEdit;
 class QCheckBox;
 class QLabel;
-class QPlainTextEdit;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -48,7 +48,7 @@ private:
     QString m_sSavedMessage;  // the message before "Amend Last Commit" was set
     QProcess m_statusProc;
     QProcess m_numstatProc;
-    QPlainTextEdit *m_pMessage;
+    CMessageEdit *m_pMessage;
     QCheckBox *m_pAmend;
     QTreeWidget *m_pFileList;
     QCheckBox *m_pShowUnversioned;
