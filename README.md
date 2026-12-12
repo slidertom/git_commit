@@ -52,7 +52,7 @@ Source code: https://github.com/slidertom/git_commit
 - Filter: words of the message, the author, the SHA-1 or the refs; "-word" excludes. "From" and "To" limit the dates.
 - "All Branches", "Show Whole Project", "Walk Behavior" (First Parent, No Merges, Follow Renames) and "View" (labels of tags, local and remote branches).
 - Menu of a revision: compare with the working tree, unified diff, reset, switch, create branch, create tag, revert, cherry pick, copy. Two revisions: compare.
-- Menu of a changed file: unified diff, compare with the working tree, show log, open, copy paths.
+- Menu of a changed file: "Compare with base" (in bold, also a double-click) opens the side-by-side diff window of Kommit; unified diff, compare with the working tree, show log, open, copy paths.
 - The revisions come into the list while git reads them. On a repository with 91,591 commits, all revisions are in the list in about 1.5 s.
 
 ## Use
@@ -85,7 +85,7 @@ sh build.sh      # builds into ~/.cache/git-commit-dialog/build
 sh install.sh    # builds, then installs into ~/.local
 ```
 
-A double-click on a modified file opens the diff window of Kommit (`kommit diff`), so this function needs Kommit.
+The side-by-side diff of the commit dialog (double-click on a modified file) and of the log dialog ("Compare with base") is the diff window of Kommit (`kommit diff`), so these functions need Kommit.
 
 ## License
 

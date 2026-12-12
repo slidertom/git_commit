@@ -225,11 +225,8 @@ CLogDialog::CLogDialog(const QString &sTop, const QStringList &paths, const QStr
     connect(m_pTo, &QDateEdit::dateChanged, this, &CLogDialog::ApplyFilter);
     connect(m_pList, &QTableView::customContextMenuRequested, this, &CLogDialog::OnRevisionMenu);
     connect(m_pFiles, &QTreeWidget::customContextMenuRequested, this, &CLogDialog::OnFileMenu);
-    connect(m_pFiles, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *pItem)
-    {
-        ShowDiff(pItem->text(FILE_PATH), QStringList{"show", "--format=", "-M", "--diff-merges=first-parent", QString::fromLatin1(m_detailsHash), "--"}
-            + pItem->data(FILE_PATH, ROLE_GIT_PATHS).toStringList());
-    });
+    // As in TortoiseGit, a double-click is "Compare with base".
+    connect(m_pFiles, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *pItem) { CompareWithBase(*pItem); });
     connect(pHeader, &QHeaderView::customContextMenuRequested, this, [this, pHeader](const QPoint &pos)
     {
         QMenu menu(this);
@@ -567,6 +564,16 @@ void CLogDialog::ShowDiff(const QString &sTitle, const QStringList &args)
     diff_window::Show(tr("%1 - Diff").arg(sTitle), QString::fromUtf8(diff.m_output), *this);
 }
 
+// FIXME: the diff window of Kommit is the closest to the diff window of TortoiseGit. Replace it with an own side-by-side diff window.
+void CLogDialog::CompareWithBase(const QTreeWidgetItem &item)
+{
+    // The base is the first parent, as in the list of changed files; a renamed file has its old path there.
+    // Kommit shows an empty side for a revision that does not have the file: an added file, a deleted file, a root commit.
+    const QStringList gitPaths = item.data(FILE_PATH, ROLE_GIT_PATHS).toStringList();
+    const QString sHash = QString::fromLatin1(m_detailsHash);
+    QProcess::startDetached(QStringLiteral("kommit"), {QStringLiteral("diff"), m_sTop, sHash + QStringLiteral("^:") + gitPaths.last(), sHash + QLatin1Char(':') + gitPaths.first()});
+}
+
 void CLogDialog::RunAndReload(const QString &sQuestion, const QList<QStringList> &commands)
 {
     if ( !sQuestion.isEmpty() && QMessageBox::question(this, windowTitle(), sQuestion) != QMessageBox::Yes )
@@ -690,6 +697,19 @@ void CLogDialog::OnFileMenu(const QPoint &pos)
     const QString sFile = QDir(m_sTop).absoluteFilePath(paths.first());
 
     QMenu menu(this);
+    // As in TortoiseGit, "Compare with base" is the first item, in bold: the action of a double-click.
+    QAction *pCompare = menu.addAction(tr("Compare with base"), this, [this, items]
+    {
+        for (const QTreeWidgetItem *pItem : items)
+        {
+            CompareWithBase(*pItem);
+        }
+    });
+    menu.setDefaultAction(pCompare);
+    // Not each style draws the default action in bold.
+    QFont boldFont = pCompare->font();
+    boldFont.setBold(true);
+    pCompare->setFont(boldFont);
     menu.addAction(tr("Show changes as unified diff"), this, [this, sTitle, sHash, gitPaths]
     {
         ShowDiff(sTitle, QStringList{"show", "--format=", "-M", "--diff-merges=first-parent", sHash, "--"} + gitPaths);

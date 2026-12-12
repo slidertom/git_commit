@@ -52,6 +52,7 @@ private:
     void OnNumstatFinished(int nExitCode, QProcess::ExitStatus nExitStatus);
     void OnRevisionMenu(const QPoint &pos);
     void OnFileMenu(const QPoint &pos);
+    void CompareWithBase(const QTreeWidgetItem &item);
     void ShowDiff(const QString &sTitle, const QStringList &args);
     void RunAndReload(const QString &sQuestion, const QList<QStringList> &commands);
 
