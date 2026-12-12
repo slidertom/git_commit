@@ -87,11 +87,15 @@ A file manager can start the programs from menu items with the selected paths. F
 
 ## Build and install
 
-Necessary: git, a C++ compiler, CMake and the Qt 6 development package (Debian: `qt6-base-dev`).
+Necessary: git, a C++ compiler, CMake and the Qt 6 development package. Debian / Ubuntu:
 
 ```
-sh build.sh      # builds into ~/.cache/git-commit-dialog/build
-sh install.sh    # builds, then installs into ~/.local
+sudo apt install git g++ cmake qt6-base-dev
+```
+
+```
+./build.sh      # builds into ~/.cache/git-commit-dialog/build
+./install.sh    # builds, then installs into ~/.local
 ```
 
 The side-by-side diff of the commit dialog (double-click on a modified file) and of the log dialog ("Compare with base") is the diff window of Kommit (`kommit diff`), so these functions need Kommit.
@@ -112,7 +116,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 | License | MIT | GPL-2.0-only | MIT |
 | Scope | Commit, push, pull and log dialogs | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
 | Dolphin | Service menu items | Plugin with status icons and menu | Service menu |
-| Install | `sh install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
+| Install | `./install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
 | Automatic tests | No | Yes | Yes |
 
 ### Commit dialog

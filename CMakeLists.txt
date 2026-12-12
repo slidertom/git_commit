@@ -5,7 +5,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 QUIET COMPONENTS Widgets)
+if ( NOT Qt6_FOUND )
+    message(FATAL_ERROR "The Qt 6 development package is not installed. Debian / Ubuntu: sudo apt install qt6-base-dev")
+endif()
 
 add_compile_options(-Wall -Wextra)
 
