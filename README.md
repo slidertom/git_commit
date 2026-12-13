@@ -207,3 +207,30 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 | Changed files | Status and line counts; files outside the path gray | Status list | Status and line counts, diff view |
 | Menu of a revision | Compare with working tree, unified diff, reset, switch, create branch, create tag, revert, cherry pick, copy | Not checked | Checkout, reset, merge, copy |
 | "Working tree changes" row | No | No | No |
+
+### Diff window compared with Kommit Diff
+
+Compared on 2026-12-13 with the diff window of [Kommit](https://invent.kde.org/sdk/kommit) 1.8.1 (`kommit diff`): from its source and from both windows with the same two revisions of a file.
+
+| | git_commit (git-diff-dialog) | Kommit Diff |
+|---|---|---|
+| License | MIT | GPL-3.0-or-later |
+| Views | Two panes, or one pane (Ctrl+D); "Switch Left and Right" (Ctrl+U) | Two panes only |
+| Changes inside a line | Yes, by character or by word | No: the full block has one colour |
+| Colours of a change | TortoiseGitMerge: removed lines orange, added lines yellow, gray filler lines | A changed block is blue on both sides; only blocks with removed or added lines only have other colours |
+| Line marks | "-" and "+" next to the line numbers | Line numbers only |
+| White space | Compare, ignore changes, ignore all | No option: white space at the start and the end of a line is always ignored, so a change of the indent does not show |
+| Other compare options | Ignore line endings, ignore case | No |
+| Next and previous difference | F7, Shift+F7, Ctrl+Down, Ctrl+Up; inline: Ctrl+Alt+Right, Ctrl+Alt+Left | No |
+| Find, go to line | Ctrl+F, F3, Shift+F3, Ctrl+G; a double-click marks a word | No |
+| Overview of the file | Locator bar with a preview of the rows under the mouse | Bar with a preview of the rows under the mouse |
+| Line diff bar (left and right line one above the other) | Yes | No |
+| Collapse of equal lines | Yes (Ctrl+L) | No |
+| Syntax colours | Yes, KSyntaxHighlighting | Yes, KSyntaxHighlighting |
+| White space marks | Yes (Ctrl+T), on at the start | "View hidden chars", off at the start |
+| Pane title | Path and revision, or "Working Tree" | File name only |
+| Status bar | Encoding, line ends, tab size, numbers of removed and added lines | Empty |
+| More than one file | One file | "Show Tree" panel for a folder or a commit |
+| Binary file | Message | Not checked |
+| Edit, moved blocks, word wrap | No | No |
+| Ready on a file with 9,618 lines | 0.9 s | 2.8 s |
