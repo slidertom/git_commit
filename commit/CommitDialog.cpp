@@ -28,6 +28,7 @@
 
 #include "MessageEdit.h"
 #include "RunDialog.h"
+#include "diff_dialog.h"
 #include "diff_window.h"
 #include "file_status.h"
 #include "git_util.h"
@@ -496,13 +497,10 @@ void CCommitDialog::OnContextMenu(const QPoint &pos)
 
 void CCommitDialog::CompareWithBase(QTreeWidgetItem &item)
 {
-    // The diff window of Kommit compares a file with its version in HEAD. Only a modified file has the two versions under the same path.
-    if ( ItemStatus(item) == EFileStatus::Modified )
-    {
-        QProcess::startDetached(QStringLiteral("kommit"), {QStringLiteral("diff"), QDir(m_sTop).absoluteFilePath(item.text(COL_PATH))});
-        return;
-    }
-    ShowUnifiedDiff({&item});
+    // As in TortoiseGit, the base is HEAD; a renamed file has its old path there. The diff window shows an empty side for a file
+    // that HEAD or the working tree does not have: an added, an unversioned or a deleted file.
+    const QStringList gitPaths = ItemGitPaths(item);
+    diff_dialog::Start(m_sTop, QStringLiteral("HEAD:") + gitPaths.last(), QDir(m_sTop).absoluteFilePath(gitPaths.first()));
 }
 
 void CCommitDialog::ShowUnifiedDiff(const QList<QTreeWidgetItem *> &items)

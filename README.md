@@ -1,6 +1,6 @@
 # git_commit
 
-Git commit, push, pull and log dialogs for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull and log dialogs of TortoiseGit.
+Git commit, push, pull and log dialogs and a diff window for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull and log dialogs of TortoiseGit and its diff window TortoiseGitMerge.
 
 This project is not related to the TortoiseGit project. It is not affiliated with TortoiseGit and contains no TortoiseGit code.
 
@@ -18,7 +18,7 @@ Source code: https://github.com/slidertom/git_commit
 - Recent messages of the repository: "Paste last message" and "Paste recent message..." in the menu of the message field.
 - "Amend Last Commit", "Add Signed-off-by", "Set author date", "Set author".
 - "new branch": the commit goes to a new branch that starts from the current one.
-- A double-click on a file shows its differences. File menu: compare, unified diff, revert, open.
+- A double-click on a file opens the diff window with its version in HEAD. File menu: compare, unified diff, revert, open.
 - "Commit", "ReCommit" and "Commit & push". A progress window shows the git commands and their output.
 
 ## Push dialog: git-push-dialog
@@ -61,8 +61,23 @@ Source code: https://github.com/slidertom/git_commit
 - Filter: words of the message, the author, the SHA-1 or the refs; "-word" excludes. "From" and "To" limit the dates.
 - "All Branches", "Show Whole Project", "Walk Behavior" (First Parent, No Merges, Follow Renames) and "View" (labels of tags, local and remote branches).
 - Menu of a revision: compare with the working tree, unified diff, reset, switch, create branch, create tag, revert, cherry pick, copy. Two revisions: compare.
-- Menu of a changed file: "Compare with base" (in bold, also a double-click) opens the side-by-side diff window of Kommit; unified diff, compare with the working tree, show log, open, copy paths.
+- Menu of a changed file: "Compare with base" (in bold, also a double-click) and "Compare with working tree" open the diff window; unified diff, show log, open, copy paths.
 - The revisions come into the list while git reads them. On a repository with 91,591 commits, all revisions are in the list in about 1.5 s.
+
+## Diff window: git-diff-dialog
+
+![The diff window with two revisions of a file](docs/diff-dialog.png)
+
+- Two versions of a file side by side, with the colours, line marks ("-", "+") and gray filler lines of TortoiseGitMerge. "One-Pane View" (Ctrl+D) shows the removed and the added lines in one pane.
+- Inline diff: the changed characters of a modified line, or the changed words with "Inline Diff Word-wise".
+- Syntax colours of KSyntaxHighlighting.
+- Locator bar with the changes of the whole file; the mouse over it shows a preview of these rows, as the map of Kommit. Line diff bar: the left and the right line of the caret or the mouse, one above the other.
+- Compare: "Compare Whitespaces", "Ignore Whitespace Changes", "Ignore All Whitespaces", "Ignore Line Endings", "Ignore Case Changes".
+- "Collapse Unchanged Lines" (Ctrl+L): a double-click on a marker shows its lines again. "Show Whitespaces" (Ctrl+T), "Switch Left and Right" (Ctrl+U), "Reload" (F5).
+- Keys of TortoiseGitMerge: next and previous difference (F7, Shift+F7, Ctrl+Down, Ctrl+Up), inline difference (Ctrl+Alt+Right, Ctrl+Alt+Left), find (Ctrl+F, F3, Shift+F3), go to line (Ctrl+G).
+- A double-click marks all places of a word. Copy and select all.
+- Status bar: encoding (ASCII, UTF-8, UTF-8 BOM, UTF-16 BOM, ANSI), line ends and the numbers of removed and added lines.
+- The compare is `git diff --no-index` of the two versions. On a file with 9,618 lines, the window is ready in 0.9 s; the diff window of Kommit needs 2.8 s.
 
 ## Use
 
@@ -71,11 +86,12 @@ git-commit-dialog [<file or folder>...]
 git-push-dialog [<file or folder>]
 git-pull-dialog [<file or folder>]
 git-log-dialog [<file or folder>]
+git-diff-dialog <folder> <revision>:<path>|<file> <revision>:<path>|<file>
 ```
 
-Without a path, a dialog is for the current folder.
+Without a path, a dialog is for the current folder. For git-diff-dialog, `<path>` is the path from the root folder of the repository, and `<file>` is a file of the working tree.
 
-A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f` and `Exec=<full path>/git-log-dialog %f`.
+A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f` and `Exec=<full path>/git-log-dialog %f`. The diff window of a changed file is `git-diff-dialog <folder> HEAD:<path> <file>`.
 
 ## Sources
 
@@ -83,22 +99,21 @@ A file manager can start the programs from menu items with the selected paths. F
 - `push/`: the push dialog.
 - `pull/`: the pull dialog.
 - `log/`: the log dialog.
-- `tools/`: the code that the dialogs share: git commands, the progress window, the diff window, the Manage Remotes dialog, the start in a repository.
+- `diff/`: the diff window.
+- `tools/`: the code that the dialogs share: git commands, the progress window, the unified diff window, the Manage Remotes dialog, the start of the diff window, the start in a repository.
 
 ## Build and install
 
-Necessary: git, a C++ compiler, CMake and the Qt 6 development package. Debian / Ubuntu:
+Necessary: git, a C++ compiler, CMake, the Qt 6 development package and the development package of KSyntaxHighlighting (KDE Frameworks 6, MIT license). Debian / Ubuntu:
 
 ```
-sudo apt install git g++ cmake qt6-base-dev
+sudo apt install git g++ cmake qt6-base-dev libkf6syntaxhighlighting-dev
 ```
 
 ```
 ./build.sh      # builds into ~/.cache/git-commit-dialog/build
 ./install.sh    # builds, then installs into ~/.local
 ```
-
-The side-by-side diff of the commit dialog (double-click on a modified file) and of the log dialog ("Compare with base") is the diff window of Kommit (`kommit diff`), so these functions need Kommit.
 
 ## License
 
@@ -114,7 +129,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
 | License | MIT | GPL-2.0-only | MIT |
-| Scope | Commit, push, pull and log dialogs | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
+| Scope | Commit, push, pull and log dialogs, diff window | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
 | Dolphin | Service menu items | Plugin with status icons and menu | Service menu |
 | Install | `./install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
 | Automatic tests | No | Yes | Yes |
@@ -134,7 +149,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 | Add Signed-off-by | Yes | Yes | No |
 | Set author and author date | Yes | No | No |
 | New branch at commit | Yes | No | Yes |
-| Double-click on a file | Kommit diff window, or unified diff | `git difftool`, conflict editor for a conflict | External diff tool, or built-in diff |
+| Double-click on a file | Own diff window: HEAD and the working tree file | `git difftool`, conflict editor for a conflict | External diff tool, or built-in diff |
 | File menu | Compare, unified diff, revert, open | Compare, revert, add, delete, show log, open, open with, explore, conflict commands | Diff, open, open folder, copy path, discard, delete unversioned |
 | ReCommit | Yes | Yes, in the menu after the commit | No |
 | Push | "Commit & push" button | In the menu after the commit | Button after the commit |

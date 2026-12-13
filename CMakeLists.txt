@@ -12,8 +12,12 @@ endif()
 
 add_compile_options(-Wall -Wextra)
 
+# All programs in one folder: a dialog starts git-diff-dialog from its own folder, also in the build.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
 add_subdirectory(tools)
 add_subdirectory(commit)
+add_subdirectory(diff)
 add_subdirectory(push)
 add_subdirectory(pull)
 add_subdirectory(log)

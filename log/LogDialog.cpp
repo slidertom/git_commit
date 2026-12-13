@@ -28,6 +28,7 @@
 #include <QVBoxLayout>
 
 #include "RunDialog.h"
+#include "diff_dialog.h"
 #include "diff_window.h"
 #include "file_status.h"
 #include "git_util.h"
@@ -564,14 +565,13 @@ void CLogDialog::ShowDiff(const QString &sTitle, const QStringList &args)
     diff_window::Show(tr("%1 - Diff").arg(sTitle), QString::fromUtf8(diff.m_output), *this);
 }
 
-// FIXME: the diff window of Kommit is the closest to the diff window of TortoiseGit. Replace it with an own side-by-side diff window.
 void CLogDialog::CompareWithBase(const QTreeWidgetItem &item)
 {
     // The base is the first parent, as in the list of changed files; a renamed file has its old path there.
-    // Kommit shows an empty side for a revision that does not have the file: an added file, a deleted file, a root commit.
+    // The diff window shows an empty side for a revision that does not have the file: an added file, a deleted file, a root commit.
     const QStringList gitPaths = item.data(FILE_PATH, ROLE_GIT_PATHS).toStringList();
     const QString sHash = QString::fromLatin1(m_detailsHash);
-    QProcess::startDetached(QStringLiteral("kommit"), {QStringLiteral("diff"), m_sTop, sHash + QStringLiteral("^:") + gitPaths.last(), sHash + QLatin1Char(':') + gitPaths.first()});
+    diff_dialog::Start(m_sTop, sHash + QStringLiteral("^:") + gitPaths.last(), sHash + QLatin1Char(':') + gitPaths.first());
 }
 
 void CLogDialog::RunAndReload(const QString &sQuestion, const QList<QStringList> &commands)
@@ -714,7 +714,15 @@ void CLogDialog::OnFileMenu(const QPoint &pos)
     {
         ShowDiff(sTitle, QStringList{"show", "--format=", "-M", "--diff-merges=first-parent", sHash, "--"} + gitPaths);
     });
-    menu.addAction(tr("Compare with working tree"), this, [this, sTitle, sHash, gitPaths] { ShowDiff(sTitle, QStringList{"diff", sHash, "--"} + gitPaths); });
+    // As in TortoiseGit, the diff window for each file: the file of the revision and the file of the working tree.
+    menu.addAction(tr("Compare with working tree"), this, [this, items, sHash]
+    {
+        for (const QTreeWidgetItem *pItem : items)
+        {
+            const QString sPath = pItem->data(FILE_PATH, ROLE_GIT_PATHS).toStringList().first();
+            diff_dialog::Start(m_sTop, sHash + QLatin1Char(':') + sPath, QDir(m_sTop).absoluteFilePath(sPath));
+        }
+    });
     menu.addSeparator();
     menu.addAction(tr("Show log"), this, [sFile] { QProcess::startDetached(QCoreApplication::applicationFilePath(), {sFile}); })->setEnabled(items.size() == 1);
     menu.addAction(tr("Open"), this, [sFile] { QDesktopServices::openUrl(QUrl::fromLocalFile(sFile)); })

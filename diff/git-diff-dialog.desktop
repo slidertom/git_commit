@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Diff
+Comment=Two versions of a file side by side
+Exec=git-diff-dialog %f
+Icon=document-compare
+NoDisplay=true

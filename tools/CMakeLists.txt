@@ -1,5 +1,6 @@
 # The code that the dialogs share.
 add_library(git_dialog_tools STATIC
+    diff_dialog.cpp
     diff_window.cpp
     file_status.cpp
     git_util.cpp
