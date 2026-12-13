@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QHash>
 #include <QProcess>
 #include <QStringList>
 
@@ -57,6 +58,7 @@ private:
     const QString m_sTop;
     const QStringList m_paths;
     QString m_sSavedMessage;  // the message before "Amend Last Commit" was set
+    QHash<QString, Qt::CheckState> m_checked;  // the check mark of each path of the earlier loads
     QProcess m_statusProc;
     QProcess m_numstatProc;
     QLabel *m_pBranchName;

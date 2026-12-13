@@ -225,6 +225,14 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     connect(pCommit, &QAction::triggered, this, [this] { Commit(false, false); });
     connect(pCancel, &QPushButton::clicked, this, &QDialog::reject);
     new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return), this, m_pCommitButton, &QToolButton::click);
+    // F5 reads the changes again, as in TortoiseGit: for example after a commit with another program. Not while git status runs.
+    new QShortcut(QKeySequence(Qt::Key_F5), this, this, [this]
+    {
+        if ( m_statusProc.state() == QProcess::NotRunning )
+        {
+            LoadStatus();
+        }
+    });
 
     m_pMessage->setFocus();
     LoadStatus();
@@ -264,6 +272,12 @@ void CCommitDialog::LoadStatus()
         m_numstatProc.waitForFinished();
     }
 
+    // The check marks stay after a new load, as in TortoiseGit (m_mapFilenameToChecked of its file list).
+    for (int i = 0; i < m_pFileList->topLevelItemCount(); ++i)
+    {
+        const QTreeWidgetItem &item = *m_pFileList->topLevelItem(i);
+        m_checked[item.text(COL_PATH)] = item.checkState(COL_PATH);
+    }
     m_pFileList->clear();
     m_pCountLabel->setText(tr("Please wait: git reads the changes..."));
     SetBusy(true);
@@ -297,7 +311,8 @@ void CCommitDialog::OnStatusFinished(int nExitCode)
             pItem->setData(COL_PATH, ROLE_STATUS, int(entry.m_nStatus));
             pItem->setData(COL_PATH, ROLE_GIT_PATHS, entry.m_gitPaths);
             // As in TortoiseGit, an unversioned file is not in the commit until the user sets its checkbox.
-            pItem->setCheckState(COL_PATH, entry.m_nStatus == EFileStatus::Unversioned ? Qt::Unchecked : Qt::Checked);
+            const Qt::CheckState nDefault = entry.m_nStatus == EFileStatus::Unversioned ? Qt::Unchecked : Qt::Checked;
+            pItem->setCheckState(COL_PATH, m_checked.value(entry.m_sPath, nDefault));
             for (int nCol = COL_PATH; nCol <= COL_LINES_REMOVED; ++nCol)
             {
                 pItem->setForeground(nCol, file_status::Brush(entry.m_nStatus));

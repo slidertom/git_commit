@@ -20,6 +20,7 @@ Source code: https://github.com/slidertom/git_commit
 - "new branch": the commit goes to a new branch that starts from the current one.
 - A double-click on a file opens the diff window with its version in HEAD. File menu: compare, unified diff, revert, open.
 - "Commit", "ReCommit" and "Commit & push". A progress window shows the git commands and their output.
+- F5 reads the changes again, as in TortoiseGit, for example after a commit with another program. The check marks of the files stay.
 
 ## Push dialog: git-push-dialog
 
