@@ -56,6 +56,9 @@ namespace git_util
     // Starts "git <args>" in the folder sTop. git reads the paths in args as they are, not as patterns.
     void Start(QProcess &proc, const QString &sTop, const QStringList &args);
 
+    // Stops a git command that runs, and waits for its end.
+    void Stop(QProcess &proc);
+
     // Runs "git <args>" in the folder sTop and waits for its end.
     CGitOutput Run(const QString &sTop, const QStringList &args);
 

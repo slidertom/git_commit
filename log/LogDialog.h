@@ -38,6 +38,8 @@ public:
 // Operations
 private:
     void Reload();
+    QStringList WalkArgs() const;
+    void ShowStatistics();
     void OnLogOutput();
     void FlushLog();
     void OnLogFinished(int nExitCode, QProcess::ExitStatus nExitStatus);

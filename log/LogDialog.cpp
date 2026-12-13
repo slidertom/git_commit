@@ -18,6 +18,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
@@ -28,6 +29,7 @@
 #include <QVBoxLayout>
 
 #include "RunDialog.h"
+#include "StatisticsDialog.h"
 #include "diff_dialog.h"
 #include "diff_window.h"
 #include "file_status.h"
@@ -48,15 +50,6 @@ enum
 static const int ROLE_GIT_PATHS = Qt::UserRole;
 
 // Stops a git command of an earlier request. Its finished() signal comes with QProcess::CrashExit.
-static void Stop(QProcess &proc)
-{
-    if ( proc.state() != QProcess::NotRunning )
-    {
-        proc.kill();
-        proc.waitForFinished();
-    }
-}
-
 static QToolButton *NewMenuButton(const QString &sText, QMenu &menu)
 {
     auto *pButton = new QToolButton;
@@ -188,6 +181,13 @@ CLogDialog::CLogDialog(const QString &sTop, const QStringList &paths, const QStr
     pBottomRow->addWidget(m_pStatus, 1);
     pBottomRow->addWidget(m_pAllBranches);
     pBottomRow->addWidget(m_pWholeProject);
+    // The buttons of the TortoiseGit log dialog, in its order. "Refresh" is also F5.
+    auto *pRefresh = new QPushButton(tr("Refresh"));
+    auto *pStatistics = new QPushButton(tr("Statistics"));
+    connect(pRefresh, &QPushButton::clicked, this, &CLogDialog::Reload);
+    connect(pStatistics, &QPushButton::clicked, this, &CLogDialog::ShowStatistics);
+    pBottomRow->addWidget(pRefresh);
+    pBottomRow->addWidget(pStatistics);
     pBottomRow->addWidget(NewMenuButton(tr("Walk Behavior"), *pWalkMenu));
     pBottomRow->addWidget(NewMenuButton(tr("View"), *pViewMenu));
     pBottomRow->addWidget(pButtons);
@@ -281,16 +281,10 @@ QStringList CLogDialog::PathArgs() const
     return m_paths;
 }
 
-void CLogDialog::Reload()
+// The revisions of the log: "All Branches" and the walk behavior.
+QStringList CLogDialog::WalkArgs() const
 {
-    Stop(m_logProc);
-    m_flushTimer.stop();
-    m_logBuffer.clear();
-    m_model.Clear(m_pFirstParent->isChecked());
-    // The column keeps the width of its title.
-    m_pList->horizontalHeader()->resizeSection(CLogModel::COL_GRAPH, m_pList->horizontalHeader()->sectionSizeHint(CLogModel::COL_GRAPH));
-
-    QStringList args {"log", "--date-order", "--decorate=full", CLogModel::Format()};
+    QStringList args;
     if ( m_pAllBranches->isChecked() )
     {
         args << "--all";
@@ -307,6 +301,34 @@ void CLogDialog::Reload()
     {
         args << "--follow";
     }
+    return args;
+}
+
+void CLogDialog::ShowStatistics()
+{
+    // The statistics cover the revisions that the list shows, as in TortoiseGit.
+    QSet<QByteArray> hashes;
+    const bool bFiltered = m_filter.IsActive();
+    const int nRows = bFiltered ? m_filter.rowCount() : m_model.rowCount();
+    for (int nRow = 0; nRow < nRows; ++nRow)
+    {
+        const int nSourceRow = bFiltered ? m_filter.mapToSource(m_filter.index(nRow, 0)).row() : nRow;
+        hashes.insert(m_model.Commit(nSourceRow).m_hash);
+    }
+    CStatisticsDialog dialog(m_sTop, WalkArgs(), PathArgs(), hashes, *this);
+    dialog.exec();
+}
+
+void CLogDialog::Reload()
+{
+    git_util::Stop(m_logProc);
+    m_flushTimer.stop();
+    m_logBuffer.clear();
+    m_model.Clear(m_pFirstParent->isChecked());
+    // The column keeps the width of its title.
+    m_pList->horizontalHeader()->resizeSection(CLogModel::COL_GRAPH, m_pList->horizontalHeader()->sectionSizeHint(CLogModel::COL_GRAPH));
+
+    QStringList args = QStringList{"log", "--date-order", "--decorate=full", CLogModel::Format()} + WalkArgs();
     const QStringList pathArgs = PathArgs();
     if ( !pathArgs.isEmpty() )
     {
@@ -481,9 +503,9 @@ void CLogDialog::OnCurrentChanged()
 
 void CLogDialog::LoadDetails()
 {
-    Stop(m_messageProc);
-    Stop(m_nameStatusProc);
-    Stop(m_numstatProc);
+    git_util::Stop(m_messageProc);
+    git_util::Stop(m_nameStatusProc);
+    git_util::Stop(m_numstatProc);
     m_pMessage->clear();
     m_pFiles->clear();
     const QModelIndex index = m_pList->currentIndex();

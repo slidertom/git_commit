@@ -3,6 +3,9 @@ add_executable(git-log-dialog
     LogDialog.cpp
     LogDelegates.cpp
     LogModel.cpp
+    StatChart.cpp
+    StatisticsData.cpp
+    StatisticsDialog.cpp
 )
 target_link_libraries(git-log-dialog PRIVATE git_dialog_tools)
 

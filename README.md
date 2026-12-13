@@ -64,6 +64,18 @@ Source code: https://github.com/slidertom/git_commit
 - Menu of a revision: compare with the working tree, unified diff, reset, switch, create branch, create tag, revert, cherry pick, copy. Two revisions: compare.
 - Menu of a changed file: "Compare with base" (in bold, also a double-click) and "Compare with working tree" open the diff window; unified diff, show log, open, copy paths.
 - The revisions come into the list while git reads them. On a repository with 91,591 commits, all revisions are in the list in about 1.5 s.
+- Buttons of TortoiseGit: "Refresh" (also F5) reads the log again; "Statistics" opens the statistics window.
+
+## Statistics
+
+![The statistics window with the commits by date of a demo repository](docs/statistics-dialog.png)
+
+- The "Statistics" button of the log dialog opens it, as in TortoiseGit. It covers the revisions that the log shows, also with a filter.
+- Graph types: "Statistics" (numbers: time units, authors, commits, file changes, changed lines; average, min and max for each time unit; the most and the least active author), "Commits by date", "Commits by author", "Percent of authorship", "Changed lines including added/deleted files by date", "Changed lines not including added/deleted files by date".
+- Graph styles: pie, stacked line, line, stacked bar, bar. The time unit (day, week, month, quarter of year, year) comes from the time of the revisions, as in TortoiseGit.
+- Options: "Authors case sensitive", "Use committer names", "Use commit dates", "Sort by commit count", and "# authors shown individually": the other authors are one group "Others". The names come through `.mailmap`.
+- "File > Save graph as..." saves the graph as a PNG image.
+- The numbers of the commits show at once. The file changes and the changed lines come from `git log --numstat` in the background: on the repository with 91,591 commits this takes about 35 s, and the window shows the progress.
 
 ## Diff window: git-diff-dialog
 

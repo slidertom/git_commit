@@ -40,6 +40,15 @@ void git_util::Start(QProcess &proc, const QString &sTop, const QStringList &arg
     proc.start(QStringLiteral("git"), QStringList{QStringLiteral("--literal-pathspecs")} + args);
 }
 
+void git_util::Stop(QProcess &proc)
+{
+    if ( proc.state() != QProcess::NotRunning )
+    {
+        proc.kill();
+        proc.waitForFinished();
+    }
+}
+
 CGitOutput git_util::Run(const QString &sTop, const QStringList &args)
 {
     QProcess proc;
