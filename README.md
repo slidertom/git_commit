@@ -80,6 +80,14 @@ Source code: https://github.com/slidertom/git_commit
 - Status bar: encoding (ASCII, UTF-8, UTF-8 BOM, UTF-16 BOM, ANSI), line ends and the numbers of removed and added lines.
 - The compare is `git diff --no-index` of the two versions. On a file with 9,618 lines, the window is ready in 0.9 s; the diff window of Kommit needs 2.8 s.
 
+Possible to do, functions of TortoiseGitMerge that the diff window does not have yet:
+
+- Moved blocks: marks for lines that moved to another place of the file.
+- Regex filters and "Ignore comments".
+- Edit and save of the working tree file: use of a block of the other side, undo, save.
+- Word wrap.
+- Image diff, as TortoiseGitIDiff.
+
 ## Use
 
 ```
