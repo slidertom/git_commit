@@ -36,6 +36,9 @@ public:
     ~CLogDialog() override;
 
 // Operations
+public:
+    QStringList SelectedHashes() const;
+
 private:
     void Reload();
     QStringList WalkArgs() const;
@@ -47,7 +50,6 @@ private:
     void ApplyFilter();
     void SetViewModel(QAbstractItemModel &model);
     QStringList PathArgs() const;
-    QStringList SelectedHashes() const;
     void OnCurrentChanged();
     void LoadDetails();
     void OnNameStatusFinished(int nExitCode, QProcess::ExitStatus nExitStatus);

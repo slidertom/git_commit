@@ -30,6 +30,7 @@
 
 #include "RunDialog.h"
 #include "StatisticsDialog.h"
+#include "SwitchDialog.h"
 #include "diff_dialog.h"
 #include "diff_window.h"
 #include "file_status.h"
@@ -647,9 +648,15 @@ void CLogDialog::OnRevisionMenu(const QPoint &pos)
             RunAndReload(nType == 2 ? tr("A hard reset discards all local changes. Do you want to reset to %1?").arg(sShort) : QString(),
                 {{"reset", QString::fromLatin1(options[nType]), sHash}});
         });
-        menu.addAction(tr("Switch/Checkout to this..."), this, [this, sHash, sShort]
+        menu.addAction(tr("Switch/Checkout to this..."), this, [this, sHash]
         {
-            RunAndReload(tr("Do you want to switch to %1? HEAD will not be on a branch.").arg(sShort), {{"switch", "--detach", sHash}});
+            // The switch dialog of TortoiseGit, with the revision as the commit.
+            CSwitchDialog dialog(m_sTop, QDir::toNativeSeparators(m_sTop), sHash);
+            dialog.setParent(this, Qt::Dialog);
+            if ( dialog.exec() == QDialog::Accepted )
+            {
+                Reload();
+            }
         });
         menu.addAction(tr("Create Branch at this version..."), this, [this, sHash]
         {

@@ -4,9 +4,11 @@ add_library(git_dialog_tools STATIC
     diff_window.cpp
     file_status.cpp
     git_util.cpp
+    RefBrowseDialog.cpp
     RemotesDialog.cpp
     repository.cpp
     RunDialog.cpp
+    SwitchDialog.cpp
     widget_util.cpp
 )
 target_include_directories(git_dialog_tools PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

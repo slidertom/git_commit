@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Switch/Checkout
+Comment=Switch/Checkout dialog for a Git repository
+Exec=git-switch-dialog %f
+Icon=vcs-branch
+NoDisplay=true
