@@ -68,6 +68,7 @@ Source code: https://github.com/slidertom/git_commit
 ![The log dialog with all branches of a repository](docs/log-dialog.png)
 
 - The log of a repository, a folder or a file: revision graph, message with the labels of branches and tags, author, date, SHA-1.
+- The graph column is as wide as the lanes of the rows on the screen need. A width that you set by hand stays, as in TortoiseGit; a double-click on the edge of the column makes the width automatic again.
 - Under the list: the full message and the changed files of the selected revision, with lines added and removed. Files outside the folder of the log are gray.
 - Filter: words of the message, the author, the SHA-1 or the refs; "-word" excludes. "From" and "To" limit the dates.
 - "All Branches", "Show Whole Project", "Walk Behavior" (First Parent, No Merges, Follow Renames) and "View" (labels of tags, local and remote branches).

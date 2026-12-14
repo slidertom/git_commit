@@ -37,6 +37,7 @@ public:
     qint16 m_nColumn {0};     // the column of the commit, in the order of the top edge
     QList<qint16> m_through;  // for each line at the top edge: its place at the bottom edge, or -1 when it ends at the commit
     QList<qint16> m_parents;  // for each parent of the commit: its line at the bottom edge
+    qint16 m_nLanes {0};      // the lanes that the row needs: the lines at its edges and the column of the commit
 };
 
 class CLogCommit final
@@ -83,7 +84,6 @@ public:
     void Append(const QByteArray &records);
 
     const CLogCommit &Commit(int nRow) const;
-    int MaxLanes() const;
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -97,7 +97,6 @@ private:
 private:
     QList<CLogCommit> m_commits;
     QList<QByteArray> m_lanes;  // the commits that the lines at the bottom edge of the last row wait for
-    int m_nMaxLanes {0};
     bool m_bFirstParent {false};
 };
 

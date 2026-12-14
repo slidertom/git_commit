@@ -82,7 +82,6 @@ void CLogModel::Clear(bool bFirstParent)
     beginResetModel();
     m_commits.clear();
     m_lanes.clear();
-    m_nMaxLanes = 0;
     m_bFirstParent = bFirstParent;
     endResetModel();
 }
@@ -181,7 +180,7 @@ void CLogModel::AddGraphRow(CLogCommit &commit, const QList<QByteArray> &parents
         row.m_parents << qint16(nPlace);
     }
 
-    m_nMaxLanes = std::max({m_nMaxLanes, int(m_lanes.size()) + 1, int(bottom.size())});
+    row.m_nLanes = qint16(std::max({m_lanes.size(), qsizetype(row.m_nColumn) + 1, bottom.size()}));
     m_lanes = bottom;
 }
 
@@ -190,10 +189,6 @@ const CLogCommit &CLogModel::Commit(int nRow) const
     return m_commits[nRow];
 }
 
-int CLogModel::MaxLanes() const
-{
-    return m_nMaxLanes;
-}
 
 int CLogModel::rowCount(const QModelIndex &parent) const
 {

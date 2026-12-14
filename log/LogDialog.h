@@ -41,6 +41,8 @@ public:
 
 private:
     void Reload();
+    void UpdateGraphWidth();
+    void SetGraphWidth(int nWidth);
     QStringList WalkArgs() const;
     void ShowStatistics();
     void OnLogOutput();
@@ -92,6 +94,8 @@ private:
     QAction *m_pFirstParent;
     QAction *m_pNoMerges;
     QAction *m_pFollowRenames;
+    int m_nGraphWidth {0};          // the width of the graph column that the user set by hand; 0: the lanes of the visible rows set it
+    bool m_bSetGraphWidth {false};  // the dialog changes the width of the graph column itself
 };
 
 #endif

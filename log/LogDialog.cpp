@@ -19,6 +19,8 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScopedValueRollback>
+#include <QScrollBar>
 #include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
@@ -229,6 +231,36 @@ CLogDialog::CLogDialog(const QString &sTop, const QStringList &paths, const QStr
     connect(m_pFiles, &QTreeWidget::customContextMenuRequested, this, &CLogDialog::OnFileMenu);
     // As in TortoiseGit, a double-click is "Compare with base".
     connect(m_pFiles, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *pItem) { CompareWithBase(*pItem); });
+    // As in TortoiseGit, a width of the graph column that the user sets by hand stays. A double-click on the edge of the
+    // column gives the width from the lanes again.
+    m_nGraphWidth = settings.value("graphWidth", 0).toInt();
+    if ( m_nGraphWidth > 0 )
+    {
+        SetGraphWidth(m_nGraphWidth);
+    }
+    connect(pHeader, &QHeaderView::sectionResized, this, [this](int nColumn, int nOldWidth, int nWidth)
+    {
+        // A hidden column has the width 0: hide and show are no widths by hand.
+        if ( nColumn != CLogModel::COL_GRAPH || m_bSetGraphWidth || nOldWidth == 0 || nWidth == 0 )
+        {
+            return;
+        }
+        m_nGraphWidth = nWidth;
+        QSettings().setValue("graphWidth", nWidth);
+    });
+    connect(pHeader, &QHeaderView::sectionHandleDoubleClicked, this, [this](int nColumn)
+    {
+        if ( nColumn != CLogModel::COL_GRAPH )
+        {
+            return;
+        }
+        m_nGraphWidth = 0;
+        QSettings().remove("graphWidth");
+        UpdateGraphWidth();
+    });
+    // New rows, a scroll and a new height of the list change the rows on the screen.
+    connect(m_pList->verticalScrollBar(), &QScrollBar::valueChanged, this, &CLogDialog::UpdateGraphWidth);
+    connect(m_pList->verticalScrollBar(), &QScrollBar::rangeChanged, this, &CLogDialog::UpdateGraphWidth);
     connect(pHeader, &QHeaderView::customContextMenuRequested, this, [this, pHeader](const QPoint &pos)
     {
         QMenu menu(this);
@@ -320,14 +352,40 @@ void CLogDialog::ShowStatistics()
     dialog.exec();
 }
 
+// TortoiseGit keeps the width of the graph column that the user sets. Without it, the column is as wide as the lanes of the
+// rows on the screen need: a few lanes, also when an old part of a large history has many lanes.
+void CLogDialog::UpdateGraphWidth()
+{
+    if ( m_nGraphWidth > 0 || m_pList->horizontalHeader()->isSectionHidden(CLogModel::COL_GRAPH) )
+    {
+        return;
+    }
+    // With a graph, the list shows the model itself: the filter hides the graph. A list shorter than the view has no row at its bottom.
+    const int nFirst = std::max(0, m_pList->rowAt(0));
+    const int nBottom = m_pList->rowAt(m_pList->viewport()->height() - 1);
+    const int nLast = nBottom < 0 ? m_model.rowCount() - 1 : nBottom;
+    int nLanes = 1;
+    for (int nRow = nFirst; nRow <= nLast; ++nRow)
+    {
+        nLanes = std::max(nLanes, int(m_model.Commit(nRow).m_graph.m_nLanes));
+    }
+    // The column keeps at least the width of its title.
+    SetGraphWidth(std::max(nLanes * CGraphDelegate::LaneWidth() + 8, m_pList->horizontalHeader()->sectionSizeHint(CLogModel::COL_GRAPH)));
+}
+
+void CLogDialog::SetGraphWidth(int nWidth)
+{
+    const QScopedValueRollback guard(m_bSetGraphWidth, true);
+    m_pList->horizontalHeader()->resizeSection(CLogModel::COL_GRAPH, nWidth);
+}
+
 void CLogDialog::Reload()
 {
     git_util::Stop(m_logProc);
     m_flushTimer.stop();
     m_logBuffer.clear();
     m_model.Clear(m_pFirstParent->isChecked());
-    // The column keeps the width of its title.
-    m_pList->horizontalHeader()->resizeSection(CLogModel::COL_GRAPH, m_pList->horizontalHeader()->sectionSizeHint(CLogModel::COL_GRAPH));
+    UpdateGraphWidth();
 
     QStringList args = QStringList{"log", "--date-order", "--decorate=full", CLogModel::Format()} + WalkArgs();
     const QStringList pathArgs = PathArgs();
@@ -377,11 +435,6 @@ void CLogDialog::FlushLog()
     m_model.Append(m_logBuffer.left(nEnd + 1));
     m_logBuffer.remove(0, nEnd + 1);
 
-    const int nGraphWidth = std::min(m_model.MaxLanes(), 20) * CGraphDelegate::LaneWidth() + 8;
-    if ( nGraphWidth > m_pList->horizontalHeader()->sectionSize(CLogModel::COL_GRAPH) )
-    {
-        m_pList->horizontalHeader()->resizeSection(CLogModel::COL_GRAPH, nGraphWidth);
-    }
     QAbstractItemModel *pViewModel = m_pList->model();
     if ( bFirst && pViewModel->rowCount() > 0 )
     {
@@ -476,7 +529,11 @@ void CLogDialog::SetViewModel(QAbstractItemModel &model)
     QItemSelectionModel *pOldSelection = m_pList->selectionModel();
     m_pList->setModel(&model);
     delete pOldSelection;
-    m_pList->horizontalHeader()->restoreState(headerState);
+    {
+        // The widths come back as they were: no width by hand of the graph column.
+        const QScopedValueRollback guard(m_bSetGraphWidth, true);
+        m_pList->horizontalHeader()->restoreState(headerState);
+    }
     connect(m_pList->selectionModel(), &QItemSelectionModel::currentChanged, this, &CLogDialog::OnCurrentChanged);
     if ( model.rowCount() > 0 )
     {
