@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Create Tag
+Comment=Create Tag dialog for a Git repository
+Exec=git-tag-dialog %f
+Icon=tag
+NoDisplay=true

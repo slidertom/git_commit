@@ -1,7 +1,7 @@
 # The code that the dialogs share.
 add_library(git_dialog_tools STATIC
     ChooseVersionBox.cpp
-    CreateBranchDialog.cpp
+    CreateBranchTagDialog.cpp
     diff_dialog.cpp
     diff_window.cpp
     file_status.cpp

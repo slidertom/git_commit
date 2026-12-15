@@ -25,7 +25,7 @@ using widget_util::IsOn;
 // The name of the local branch in the "Local" list for a detached HEAD.
 static const char *const DETACHED_HEAD = "HEAD";
 
-CPushDialog::CPushDialog(const QString &sTop, const QString &sTitlePath)
+CPushDialog::CPushDialog(const QString &sTop, const QString &sTitlePath, const QString &sLocalRef)
     : m_sTop(sTop)
 {
     setWindowTitle(tr("%1 - Push").arg(sTitlePath));
@@ -38,6 +38,12 @@ CPushDialog::CPushDialog(const QString &sTop, const QString &sTitlePath)
         m_pLocalBranch->insertItem(0, QString::fromLatin1(DETACHED_HEAD));
     }
     m_pLocalBranch->setCurrentText(sCurrent.isEmpty() ? QString::fromLatin1(DETACHED_HEAD) : sCurrent);
+    // As in TortoiseGit, "Push" of the Create Tag dialog gives the tag: the list of local branches does not have it.
+    if ( !sLocalRef.isEmpty() )
+    {
+        m_pLocalBranch->insertItem(0, sLocalRef);
+        m_pLocalBranch->setCurrentIndex(0);
+    }
     m_pRemoteBranch = new QComboBox;
     m_pRemoteBranch->setEditable(true);
     m_pPushAll = new QCheckBox(tr("Push all branches"));
@@ -221,8 +227,8 @@ void CPushDialog::OnLocalBranchChanged(const QString &sBranch)
 
     m_pSetPushRemote->setChecked(!Config(sKey + ".pushRemote").isEmpty());
     m_pSetPushBranch->setChecked(!Config(sKey + ".pushbranch").isEmpty());
-    // As in TortoiseGit: a branch without an upstream gets one with this push.
-    m_pSetUpstream->setChecked(sUpstream.isEmpty());
+    // As in TortoiseGit: a branch without an upstream gets one with this push. git gives an upstream only to a branch, not to a tag.
+    m_pSetUpstream->setChecked(sUpstream.isEmpty() && !sBranch.startsWith(QLatin1String("refs/tags/")));
     UpdateEnabled();
 }
 

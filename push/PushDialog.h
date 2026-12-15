@@ -18,7 +18,8 @@ class CPushDialog final : public QDialog
 // Construction/Destruction
 public:
     // sTop: root folder of the repository; sTitlePath: the path in the window title.
-    CPushDialog(const QString &sTop, const QString &sTitlePath);
+    // sLocalRef: the ref of "Local" (the Create Tag dialog gives its new tag), or empty for the current branch.
+    CPushDialog(const QString &sTop, const QString &sTitlePath, const QString &sLocalRef);
     ~CPushDialog() override;
 
 // Operations

@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    CPushDialog dialog(topDir->path(), path.canonicalFilePath());
+    CPushDialog dialog(topDir->path(), path.canonicalFilePath(), args.value(1));
     dialog.exec();
     return 0;
 }

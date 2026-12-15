@@ -31,7 +31,7 @@
 #include <QVBoxLayout>
 
 #include "RunDialog.h"
-#include "CreateBranchDialog.h"
+#include "CreateBranchTagDialog.h"
 #include "StatisticsDialog.h"
 #include "SwitchDialog.h"
 #include "diff_dialog.h"
@@ -724,7 +724,7 @@ void CLogDialog::OnRevisionMenu(const QPoint &pos)
         menu.addAction(tr("Create Branch at this version..."), this, [this, sHash]
         {
             // The Create Branch dialog of TortoiseGit, with the revision as the base.
-            CCreateBranchDialog dialog(m_sTop, QDir::toNativeSeparators(m_sTop), sHash);
+            CCreateBranchTagDialog dialog(ENewRef::Branch, m_sTop, QDir::toNativeSeparators(m_sTop), sHash);
             dialog.setParent(this, Qt::Dialog);
             if ( dialog.exec() == QDialog::Accepted )
             {
@@ -733,10 +733,12 @@ void CLogDialog::OnRevisionMenu(const QPoint &pos)
         });
         menu.addAction(tr("Create Tag at this version..."), this, [this, sHash]
         {
-            const QString sName = QInputDialog::getText(this, tr("Create Tag"), tr("Tag name:")).trimmed();
-            if ( !sName.isEmpty() )
+            // The Create Tag dialog of TortoiseGit, with the revision as the base.
+            CCreateBranchTagDialog dialog(ENewRef::Tag, m_sTop, QDir::toNativeSeparators(m_sTop), sHash);
+            dialog.setParent(this, Qt::Dialog);
+            if ( dialog.exec() == QDialog::Accepted )
             {
-                RunAndReload(QString(), {{"tag", sName, sHash}});
+                Reload();
             }
         });
         menu.addAction(tr("Revert change by this commit"), this, [this, sHash, sShort, mainline]

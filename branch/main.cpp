@@ -1,7 +1,7 @@
 #include <QApplication>
 #include <QFileInfo>
 
-#include "CreateBranchDialog.h"
+#include "CreateBranchTagDialog.h"
 #include "repository.h"
 
 // git-branch-dialog [<file or folder> [<revision>]]
@@ -22,7 +22,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    CCreateBranchDialog dialog(topDir->path(), path.canonicalFilePath(), args.value(1));
+    CCreateBranchTagDialog dialog(ENewRef::Branch, topDir->path(), path.canonicalFilePath(), args.value(1));
     dialog.exec();
     return 0;
 }
