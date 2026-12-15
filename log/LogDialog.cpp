@@ -31,6 +31,7 @@
 #include <QVBoxLayout>
 
 #include "RunDialog.h"
+#include "CreateBranchDialog.h"
 #include "StatisticsDialog.h"
 #include "SwitchDialog.h"
 #include "diff_dialog.h"
@@ -717,10 +718,12 @@ void CLogDialog::OnRevisionMenu(const QPoint &pos)
         });
         menu.addAction(tr("Create Branch at this version..."), this, [this, sHash]
         {
-            const QString sName = QInputDialog::getText(this, tr("Create Branch"), tr("Branch name:")).trimmed();
-            if ( !sName.isEmpty() )
+            // The Create Branch dialog of TortoiseGit, with the revision as the base.
+            CCreateBranchDialog dialog(m_sTop, QDir::toNativeSeparators(m_sTop), sHash);
+            dialog.setParent(this, Qt::Dialog);
+            if ( dialog.exec() == QDialog::Accepted )
             {
-                RunAndReload(QString(), {{"branch", sName, sHash}});
+                Reload();
             }
         });
         menu.addAction(tr("Create Tag at this version..."), this, [this, sHash]

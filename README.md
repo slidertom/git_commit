@@ -1,6 +1,6 @@
 # git_commit
 
-Git commit, push, pull, switch and log dialogs and a diff window for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull, switch/checkout and log dialogs of TortoiseGit and its diff window TortoiseGitMerge.
+Git commit, push, pull, switch, create branch and log dialogs and a diff window for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull, switch/checkout, create branch and log dialogs of TortoiseGit and its diff window TortoiseGitMerge.
 
 This project is not related to the TortoiseGit project. It is not affiliated with TortoiseGit and contains no TortoiseGit code.
 
@@ -63,6 +63,16 @@ Source code: https://github.com/slidertom/git_commit
 - Checks before the switch: a valid branch name, a branch with the same name ("Override branch if exists"), and a tag with the same name.
 - The command is `git checkout [-f] [--track|--no-track] [-b|-B <name>] [--merge] --end-of-options <ref> --`, in a progress window.
 
+## Create Branch dialog: git-branch-dialog
+
+![The Create Branch dialog with a remote branch as the base](docs/branch-dialog.png)
+
+- Name of the branch, and "Base On": HEAD (with the current branch), a branch, a tag or a commit, with the same lists and "..." buttons as the switch dialog.
+- Options: "Track" (only for a remote branch; three states), "Force" and "Switch to new branch". The dialog keeps "Switch to new branch".
+- As in TortoiseGit: a remote branch proposes its name. The description goes into `branch.<name>.description`.
+- Checks before the command: a valid name, an existing branch ("Force", but never for the current branch), and a tag with the same name.
+- The commands are `git branch [-f] [--track|--no-track] -- <name> <base>`, `git config branch.<name>.description` and, for "Switch to new branch", `git checkout`, in a progress window.
+
 ## Log dialog: git-log-dialog
 
 ![The log dialog with all branches of a repository](docs/log-dialog.png)
@@ -72,7 +82,7 @@ Source code: https://github.com/slidertom/git_commit
 - Under the list: the full message and the changed files of the selected revision, with lines added and removed. Files outside the folder of the log are gray.
 - Filter: words of the message, the author, the SHA-1 or the refs; "-word" excludes. "From" and "To" limit the dates.
 - "All Branches", "Show Whole Project", "Walk Behavior" (First Parent, No Merges, Follow Renames) and "View" (labels of tags, local and remote branches).
-- Menu of a revision: compare with the working tree, unified diff, reset, switch ("Switch/Checkout to this..." opens the switch dialog with the revision), create branch, create tag, revert, cherry pick, copy. Two revisions: compare.
+- Menu of a revision: compare with the working tree, unified diff, reset, switch ("Switch/Checkout to this..." opens the switch dialog with the revision), create branch (the Create Branch dialog with the revision), create tag, revert, cherry pick, copy. Two revisions: compare.
 - Menu of a changed file: "Compare with base" (in bold, also a double-click) and "Compare with working tree" open the diff window; unified diff, show log, open, copy paths.
 - The revisions come into the list while git reads them. On a repository with 91,591 commits, all revisions are in the list in about 1.5 s.
 - Buttons of TortoiseGit: "Refresh" (also F5) reads the log again; "Statistics" opens the statistics window.
@@ -118,13 +128,14 @@ git-commit-dialog [<file or folder>...]
 git-push-dialog [<file or folder>]
 git-pull-dialog [<file or folder>]
 git-switch-dialog [<file or folder> [<revision>]]
+git-branch-dialog [<file or folder> [<revision>]]
 git-log-dialog [<file or folder>]
 git-diff-dialog <folder> <revision>:<path>|<file> <revision>:<path>|<file>
 ```
 
 Without a path, a dialog is for the current folder. For git-diff-dialog, `<path>` is the path from the root folder of the repository, and `<file>` is a file of the working tree.
 
-A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f`, `Exec=<full path>/git-switch-dialog %f` and `Exec=<full path>/git-log-dialog %f`. The diff window of a changed file is `git-diff-dialog <folder> HEAD:<path> <file>`.
+A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f`, `Exec=<full path>/git-switch-dialog %f`, `Exec=<full path>/git-branch-dialog %f` and `Exec=<full path>/git-log-dialog %f`. The diff window of a changed file is `git-diff-dialog <folder> HEAD:<path> <file>`.
 
 ## Sources
 
@@ -132,9 +143,10 @@ A file manager can start the programs from menu items with the selected paths. F
 - `push/`: the push dialog.
 - `pull/`: the pull dialog.
 - `switch/`: the switch dialog program.
+- `branch/`: the Create Branch dialog program.
 - `log/`: the log dialog.
 - `diff/`: the diff window.
-- `tools/`: the code that the dialogs share: git commands, the progress window, the unified diff window, the Manage Remotes dialog, the switch dialog and "Browse References", the start of the diff window, the start in a repository.
+- `tools/`: the code that the dialogs share: git commands, the progress window, the unified diff window, the Manage Remotes dialog, the switch and the Create Branch dialog, the choice of a branch, a tag or a commit, "Browse References", the start of the diff window, the start in a repository.
 
 ## Build and install
 
@@ -163,7 +175,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
 | License | MIT | GPL-2.0-only | MIT |
-| Scope | Commit, push, pull, switch and log dialogs, diff window | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
+| Scope | Commit, push, pull, switch, create branch and log dialogs, diff window | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
 | Dolphin | Service menu items | Plugin with status icons and menu | Service menu |
 | Install | `./install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
 | Automatic tests | No | Yes | Yes |

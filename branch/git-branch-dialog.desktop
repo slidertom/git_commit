@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Create Branch
+Comment=Create Branch dialog for a Git repository
+Exec=git-branch-dialog %f
+Icon=vcs-branch
+NoDisplay=true
