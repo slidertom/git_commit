@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Repository Browser
+Comment=The folders and files of a revision of a Git repository
+Exec=git-repobrowser-dialog %f
+Icon=folder-git
+NoDisplay=true

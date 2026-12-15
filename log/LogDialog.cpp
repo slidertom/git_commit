@@ -690,6 +690,11 @@ void CLogDialog::OnRevisionMenu(const QPoint &pos)
         {
             ShowDiff(sShort, {"show", "--format=", "-M", "--diff-merges=first-parent", sHash});
         });
+        // As in TortoiseGit: the Repository Browser at the revision.
+        menu.addAction(tr("Browse repository"), this, [this, sHash]
+        {
+            QProcess::startDetached(QCoreApplication::applicationDirPath() + QStringLiteral("/git-repobrowser-dialog"), {m_sTop, sHash});
+        });
         menu.addSeparator();
         menu.addAction(tr("Reset \"%1\" to this...").arg(sBranch.isEmpty() ? QStringLiteral("HEAD") : sBranch), this, [this, sHash, sShort]
         {
