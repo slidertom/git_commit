@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Clone
+Comment=Clone dialog for a Git repository
+Exec=git-clone-dialog %f
+Icon=vcs-pull
+NoDisplay=true

@@ -1,6 +1,6 @@
 # git_commit
 
-Git commit, push, pull, switch, create branch, create tag and log dialogs, a repository browser and a diff window for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull, switch/checkout, create branch/tag and log dialogs and the repository browser of TortoiseGit, and its diff window TortoiseGitMerge.
+Git commit, push, pull, clone, switch, create branch, create tag and log dialogs, a repository browser and a diff window for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull, clone, switch/checkout, create branch/tag and log dialogs and the repository browser of TortoiseGit, and its diff window TortoiseGitMerge.
 
 This project is not related to the TortoiseGit project. It is not affiliated with TortoiseGit and contains no TortoiseGit code.
 
@@ -52,6 +52,17 @@ Source code: https://github.com/slidertom/git_commit
 - "Add New/Save" adds a remote, or saves the URL, push URL, tag fetch mode, prune and push default of a remote. After an add, it asks for a fetch of the new remote.
 - "Rename" and "Remove" use `git remote rename` and `git remote remove`.
 - Changes that are not saved cause a question before another remote or the end of the dialog.
+
+## Clone dialog: git-clone-dialog
+
+![The clone dialog with a URL and "Depth"](docs/clone-dialog.png)
+
+- URL: a list of the last 25 URLs. At the start, as in TortoiseGit, the URL in the clipboard (a text that starts with `http://`, `https://`, `git://`, `ssh://` or `git@`, or the command `git clone <url>`), else the last URL. "Browse..." selects the folder of a local repository.
+- Directory: the folder of the menu item and the repository name of the URL (`git_commit` for `.../git_commit.git`). A new URL replaces the name. "Browse..." selects another folder.
+- Options: "Depth" (a shallow clone), "Recursive" (also the submodules; the dialog keeps it), "Clone into Bare Repo", "No Checkout", "Branch" (a branch or a tag) and "Origin Name" (the name of the remote). As in TortoiseGit, a bare clone has no "Recursive" and no "No Checkout".
+- Checks before the clone: a URL and a directory, a valid branch name, and a name for the remote.
+- The command is `git clone --progress [--recurse-submodules] [--bare] [--no-checkout] [--branch <name>] [--origin <name>] [--depth <n>] -v -- <url> <directory>`, in a progress window. git makes the folders of the directory that do not exist.
+- Not in this dialog: the PuTTY key (Windows) and "From SVN Repository" of TortoiseGit.
 
 ## Switch/Checkout dialog: git-switch-dialog
 
@@ -145,6 +156,7 @@ Possible to do, functions of TortoiseGitMerge that the diff window does not have
 git-commit-dialog [<file or folder>...]
 git-push-dialog [<file or folder> [<local ref>]]
 git-pull-dialog [<file or folder>]
+git-clone-dialog [<folder>]
 git-switch-dialog [<file or folder> [<revision>]]
 git-branch-dialog [<file or folder> [<revision>]]
 git-tag-dialog [<file or folder> [<revision>]]
@@ -153,15 +165,16 @@ git-log-dialog [<file or folder>]
 git-diff-dialog <folder> <revision>:<path>|<file> <revision>:<path>|<file>
 ```
 
-Without a path, a dialog is for the current folder. For git-diff-dialog, `<path>` is the path from the root folder of the repository, and `<file>` is a file of the working tree.
+Without a path, a dialog is for the current folder. The clone dialog makes the clone in a new folder in the folder. For git-diff-dialog, `<path>` is the path from the root folder of the repository, and `<file>` is a file of the working tree.
 
-A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f`, `Exec=<full path>/git-switch-dialog %f`, `Exec=<full path>/git-branch-dialog %f`, `Exec=<full path>/git-tag-dialog %f`, `Exec=<full path>/git-repobrowser-dialog %f` and `Exec=<full path>/git-log-dialog %f`. The diff window of a changed file is `git-diff-dialog <folder> HEAD:<path> <file>`.
+A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f`, `Exec=<full path>/git-clone-dialog %f` (for folders: `MimeType=inode/directory;`), `Exec=<full path>/git-switch-dialog %f`, `Exec=<full path>/git-branch-dialog %f`, `Exec=<full path>/git-tag-dialog %f`, `Exec=<full path>/git-repobrowser-dialog %f` and `Exec=<full path>/git-log-dialog %f`. The diff window of a changed file is `git-diff-dialog <folder> HEAD:<path> <file>`.
 
 ## Sources
 
 - `commit/`: the commit dialog.
 - `push/`: the push dialog.
 - `pull/`: the pull dialog.
+- `clone/`: the clone dialog.
 - `switch/`: the switch dialog program.
 - `branch/`: the Create Branch dialog program.
 - `tag/`: the Create Tag dialog program.
@@ -197,7 +210,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
 | License | MIT | GPL-2.0-only | MIT |
-| Scope | Commit, push, pull, switch, create branch, create tag and log dialogs, repository browser, diff window | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
+| Scope | Commit, push, pull, clone, switch, create branch, create tag and log dialogs, repository browser, diff window | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
 | Dolphin | Service menu items | Plugin with status icons and menu | Service menu |
 | Install | `./install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
 | Automatic tests | No | Yes | Yes |
