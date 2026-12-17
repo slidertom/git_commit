@@ -16,6 +16,7 @@ add_compile_options(-Wall -Wextra)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 add_subdirectory(tools)
+add_subdirectory(blame)
 add_subdirectory(branch)
 add_subdirectory(clone)
 add_subdirectory(commit)

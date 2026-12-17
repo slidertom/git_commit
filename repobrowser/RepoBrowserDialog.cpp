@@ -504,6 +504,11 @@ void CRepoBrowserDialog::OnListMenu(const QPoint &pos)
         menu.addAction(tr("Show log"), this, [this, &first] { ShowLog(first.m_sPath); });
         if ( bFiles )
         {
+            // As in TortoiseGit: the blame of the file in the revision of the browser.
+            menu.addAction(tr("Blame..."), this, [this, &first]
+            {
+                QProcess::startDetached(QCoreApplication::applicationDirPath() + QStringLiteral("/git-blame-dialog"), {QDir(m_sTop).absoluteFilePath(first.m_sPath), m_sRevision});
+            });
             menu.addSeparator();
             menu.addAction(tr("Save revision to..."), this, [this, &first]
             {

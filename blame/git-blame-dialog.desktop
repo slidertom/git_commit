@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Git Blame
+Comment=Blame window for a file of a Git repository
+Exec=git-blame-dialog %f
+Icon=view-history
+NoDisplay=true

@@ -1,6 +1,6 @@
 # git_commit
 
-Git commit, push, pull, clone, switch, create branch, create tag and log dialogs, a repository browser and a diff window for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull, clone, switch/checkout, create branch/tag and log dialogs and the repository browser of TortoiseGit, and its diff window TortoiseGitMerge.
+Git commit, push, pull, clone, switch, create branch, create tag and log dialogs, a repository browser, a blame window and a diff window for Linux, written in C++ with Qt 6. Their layout and functions follow the commit, push, pull, clone, switch/checkout, create branch/tag and log dialogs and the repository browser of TortoiseGit, its blame window TortoiseGitBlame and its diff window TortoiseGitMerge.
 
 This project is not related to the TortoiseGit project. It is not affiliated with TortoiseGit and contains no TortoiseGit code.
 
@@ -99,7 +99,7 @@ Source code: https://github.com/slidertom/git_commit
 - The folders and files of a revision, without a checkout: the folder tree, and the list with name, extension and size, folders first and numbers in names in their order ("file2" before "file10").
 - "Revision:" opens the log dialog to select a revision. F5 reads the revision again.
 - The info line: the numbers of files, submodules and folders, or the selected file and its size.
-- Menu of an entry, as in TortoiseGit: "Open" (in bold, also a double-click; a folder opens in the browser), "Compare with working tree", "Show log", "Save revision to...", "Revert to this revision", "Prepare diff" and "Diff with ...", "Copy to clipboard", "Copy SHA-1 to clipboard".
+- Menu of an entry, as in TortoiseGit: "Open" (in bold, also a double-click; a folder opens in the browser), "Compare with working tree", "Show log", "Blame...", "Save revision to...", "Revert to this revision", "Prepare diff" and "Diff with ...", "Copy to clipboard", "Copy SHA-1 to clipboard".
 - It reads a folder with `git ls-tree -l` when it shows the folder the first time: on a repository with 91,591 commits, the window is ready in 0.5 s.
 
 ## Log dialog: git-log-dialog
@@ -112,9 +112,21 @@ Source code: https://github.com/slidertom/git_commit
 - Filter: words of the message, the author, the SHA-1 or the refs; "-word" excludes. "From" and "To" limit the dates.
 - "All Branches", "Show Whole Project", "Walk Behavior" (First Parent, No Merges, Follow Renames) and "View" (labels of tags, local and remote branches).
 - Menu of a revision: compare with the working tree, unified diff, reset, switch ("Switch/Checkout to this..." opens the switch dialog with the revision), create branch and create tag (the Create Branch and the Create Tag dialog with the revision), browse repository, create tag, revert, cherry pick, copy. Two revisions: compare.
-- Menu of a changed file: "Compare with base" (in bold, also a double-click) and "Compare with working tree" open the diff window; unified diff, show log, open, copy paths.
+- Menu of a changed file: "Compare with base" (in bold, also a double-click) and "Compare with working tree" open the diff window; unified diff, show log, "Blame..." (the blame window of the file in the revision), open, copy paths.
 - The revisions come into the list while git reads them. On a repository with 91,591 commits, all revisions are in the list in about 1.5 s.
 - Buttons of TortoiseGit: "Refresh" (also F5) reads the log again; "Statistics" opens the statistics window.
+
+## Blame window: git-blame-dialog
+
+![The blame window of a demo file: lines by age, the selected commit, the log and the commit information](docs/blame-dialog.png)
+
+- The text of the file in a revision (HEAD by default), with the commit of each line, as TortoiseGitBlame. Columns at the left: SHA-1 (or the log ID), author, date, file name and original line number (the View menu turns them on and off), then the line numbers. The hash, the author and the date show on the first line of the lines of a commit.
+- Colours of TortoiseGitBlame: each line has a colour from white (the oldest revision of the log) to yellow (the newest); the lines of the selected commits are blue. The locator bar at the left shows the colours of the whole file and the visible part. Syntax colours of KSyntaxHighlighting.
+- A click on the blame columns selects the commit of the line (Ctrl+click adds more), in the text and in the "Git Log" pane; the "Commit Info" pane shows its SHA-1, author, dates, subject, body and parents. A selection in the log selects the lines. The tooltip of a line shows the revision, the author, the date and the message.
+- Menu of a line: "Blame previous revision" (the blame window of the parent that git compared, at the line), "Compare with previous revision" (the diff window), "Show log", copy SHA-1, copy log. Menu of the log: blame previous revision, unified diff, compare, show log, browse repository, switch/checkout, create branch, create tag, and "Copy to clipboard" (full data, SHA-1, authors, subjects, messages).
+- View options of TortoiseGitBlame: "Detect moved or copied lines" (`-M`, `-C`, `-C -C`, `-C -C -C`), "Ignore whitespace" (`-w`), "Show complete log", "Follow renames", "Only consider first parents on blame" (`-S` with the first-parent chain), "Color by age", syntax colours, "Wrap long lines". The window keeps them.
+- Find (Ctrl+F, F3, Shift+F3: in the author and the text), Go to (Ctrl+G), Next and Previous (the next lines of the selected commits), Copy (from the part with the focus). Esc closes the window.
+- The command is `git blame -p [-M|-C ...] [-w] [-S <file>] <revision> -- <path>`; the log pane comes from `git log` of the file, or with the detection of lines from other files, from the commits of the blame.
 
 ## Statistics
 
@@ -163,13 +175,14 @@ git-switch-dialog [<file or folder> [<revision>]]
 git-branch-dialog [<file or folder> [<revision>]]
 git-tag-dialog [<file or folder> [<revision>]]
 git-repobrowser-dialog [<file or folder> [<revision>]]
+git-blame-dialog <file> [<revision> [<line>]]
 git-log-dialog [<file or folder>]
 git-diff-dialog <folder> <revision>:<path>|<file> <revision>:<path>|<file>
 ```
 
 Without a path, a dialog is for the current folder. The clone dialog makes the clone in a new folder in the folder. For git-diff-dialog, `<path>` is the path from the root folder of the repository, and `<file>` is a file of the working tree.
 
-A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f`, `Exec=<full path>/git-clone-dialog %f` (for folders: `MimeType=inode/directory;`), `Exec=<full path>/git-switch-dialog %f`, `Exec=<full path>/git-branch-dialog %f`, `Exec=<full path>/git-tag-dialog %f`, `Exec=<full path>/git-repobrowser-dialog %f` and `Exec=<full path>/git-log-dialog %f`. The diff window of a changed file is `git-diff-dialog <folder> HEAD:<path> <file>`.
+A file manager can start the programs from menu items with the selected paths. For KDE Dolphin these are service menus with `Exec=<full path>/git-commit-dialog %F`, `Exec=<full path>/git-push-dialog %f`, `Exec=<full path>/git-pull-dialog %f`, `Exec=<full path>/git-clone-dialog %f` (for folders: `MimeType=inode/directory;`), `Exec=<full path>/git-switch-dialog %f`, `Exec=<full path>/git-branch-dialog %f`, `Exec=<full path>/git-tag-dialog %f`, `Exec=<full path>/git-repobrowser-dialog %f`, `Exec=<full path>/git-blame-dialog %f` (for files: `MimeType=all/allfiles;`) and `Exec=<full path>/git-log-dialog %f`. The diff window of a changed file is `git-diff-dialog <folder> HEAD:<path> <file>`.
 
 ## Sources
 
@@ -181,6 +194,7 @@ A file manager can start the programs from menu items with the selected paths. F
 - `branch/`: the Create Branch dialog program.
 - `tag/`: the Create Tag dialog program.
 - `repobrowser/`: the Repository Browser.
+- `blame/`: the blame window.
 - `log/`: the log dialog.
 - `diff/`: the diff window.
 - `tools/`: the code that the dialogs share: git commands, the progress window, the reader of a file of a revision or of the working tree (with its encoding), the unified diff window, the Manage Remotes dialog, the switch and the Create Branch/Tag dialog, the choice of a branch, a tag or a commit, "Browse References", the start of the diff window, the start in a repository.
@@ -212,7 +226,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 |---|---|---|---|
 | Language | C++, Qt 6 | C++, Qt 6, KDE Frameworks 6 | Python, PyQt6 |
 | License | MIT | GPL-2.0-only | MIT |
-| Scope | Commit, push, pull, clone, switch, create branch, create tag and log dialogs, repository browser, diff window | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
+| Scope | Commit, push, pull, clone, switch, create branch, create tag and log dialogs, repository browser, blame window, diff window | Port of TortoiseGit: log, push, pull, rebase, merge, stash, switch, branch, tag, reflog, clone, settings | Commit, log, checkout and reset, merge, resolve, fetch, pull, push |
 | Dolphin | Service menu items | Plugin with status icons and menu | Service menu |
 | Install | `./install.sh` into `~/.local` | Arch package, or `scripts/install.sh` into `~/.local` | `bash install.sh`, needs `python3-pyqt6` |
 | Automatic tests | No | Yes | Yes |

@@ -821,6 +821,11 @@ void CLogDialog::OnFileMenu(const QPoint &pos)
     });
     menu.addSeparator();
     menu.addAction(tr("Show log"), this, [sFile] { QProcess::startDetached(QCoreApplication::applicationFilePath(), {sFile}); })->setEnabled(items.size() == 1);
+    // As in TortoiseGit: the blame of the file in this revision. A deleted file has no lines in the revision.
+    menu.addAction(tr("Blame..."), this, [sFile, sHash]
+    {
+        QProcess::startDetached(QCoreApplication::applicationDirPath() + QStringLiteral("/git-blame-dialog"), {sFile, sHash});
+    })->setEnabled(items.size() == 1 && items.first()->text(FILE_STATUS) != file_status::Text(EFileStatus::Deleted));
     menu.addAction(tr("Open"), this, [sFile] { QDesktopServices::openUrl(QUrl::fromLocalFile(sFile)); })
         ->setEnabled(items.size() == 1 && QFileInfo::exists(sFile));
     menu.addAction(tr("Copy paths to clipboard"), this, [paths] { QGuiApplication::clipboard()->setText(paths.join(QLatin1Char('\n'))); });
