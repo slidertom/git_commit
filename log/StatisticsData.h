@@ -47,7 +47,7 @@ class CStatResult final
 // Attributes
 public:
     EStatUnit m_nUnit {EStatUnit::Day};
-    QStringList m_unitLabels;  // one label for each unit from the first to the last revision
+    QStringList m_unitLabels;  // one label for each unit with revisions, the oldest first
     QStringList m_authors;     // the authors, the most active first
     QHash<QString, int> m_commits;                      // commits of each author
     QHash<QString, QList<int>> m_commitsByUnit;         // commits of each author in each unit

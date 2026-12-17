@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include <QDateTime>
+#include <QLocale>
 
 static constexpr qint64 SECONDS_IN_DAY = 24 * 3600;
 static constexpr qint64 SECONDS_IN_WEEK = 7 * SECONDS_IN_DAY;
@@ -48,22 +49,54 @@ static int UnitNumber(EStatUnit nUnit, const QDate &date)
     return date.year();
 }
 
-static QString UnitLabel(EStatUnit nUnit, int nNumber)
+// The order of the parts of the short date of the locale, as TortoiseGit reads it: 0 month/day/year, 1 day/month/year,
+// 2 year/month/day.
+static int DateOrder()
 {
+    const QString sFormat = QLocale::system().dateFormat(QLocale::ShortFormat);
+    const qsizetype nYear = sFormat.indexOf(QLatin1Char('y'));
+    const qsizetype nMonth = sFormat.indexOf(QLatin1Char('M'));
+    const qsizetype nDay = sFormat.indexOf(QLatin1Char('d'));
+    if ( nYear < nMonth && nYear < nDay )
+    {
+        return 2;
+    }
+    return nDay < nMonth ? 1 : 0;
+}
+
+// The labels of TortoiseGit: "2009" for a year, "<number>/<yy>" for a quarter, a month or a week ("<yy>/<number>" for a locale
+// with the year first), and the short date for a day.
+static QString UnitLabel(EStatUnit nUnit, int nNumber, int nDateOrder)
+{
+    auto twoDigits = [](int nYear) { return QStringLiteral("%1").arg(nYear % 100, 2, 10, QLatin1Char('0')); };
+    auto withYear = [&](int nPart, int nYear)
+    {
+        return nDateOrder == 2 ? QStringLiteral("%1/%2").arg(twoDigits(nYear)).arg(nPart) : QStringLiteral("%1/%2").arg(nPart).arg(twoDigits(nYear));
+    };
     switch ( nUnit )
     {
     case EStatUnit::Day:
-        return QDate::fromJulianDay(nNumber).toString(Qt::ISODate);
+    {
+        const QDate date = QDate::fromJulianDay(nNumber);
+        switch ( nDateOrder )
+        {
+        case 0:
+            return QStringLiteral("%1/%2/%3").arg(date.month()).arg(date.day()).arg(twoDigits(date.year()));
+        case 1:
+            return QStringLiteral("%1/%2/%3").arg(date.day()).arg(date.month()).arg(twoDigits(date.year()));
+        }
+        return QStringLiteral("%1/%2/%3").arg(twoDigits(date.year())).arg(date.month()).arg(date.day());
+    }
     case EStatUnit::Week:
     {
         int nYear = 0;
         const int nWeek = QDate::fromJulianDay(qint64(nNumber) * 7).weekNumber(&nYear);
-        return QStringLiteral("%1-W%2").arg(nYear).arg(nWeek, 2, 10, QLatin1Char('0'));
+        return withYear(nWeek, nYear);
     }
     case EStatUnit::Month:
-        return QStringLiteral("%1-%2").arg(nNumber / 12).arg(nNumber % 12 + 1, 2, 10, QLatin1Char('0'));
+        return withYear(nNumber % 12 + 1, nNumber / 12);
     case EStatUnit::Quarter:
-        return QStringLiteral("%1-Q%2").arg(nNumber / 4).arg(nNumber % 4 + 1);
+        return withYear(nNumber % 4 + 1, nNumber / 4);
     case EStatUnit::Year:
         break;
     }
@@ -82,11 +115,20 @@ CStatResult stat_data::Compute(const QList<CStatCommit> &commits, const CStatOpt
     const auto [first, last] = std::minmax_element(commits.cbegin(), commits.cend(), [&timeOf](const CStatCommit &a, const CStatCommit &b) { return timeOf(a) < timeOf(b); });
     result.m_nUnit = Unit(timeOf(*last) - timeOf(*first));
     auto unitOf = [&result](qint64 nTime) { return UnitNumber(result.m_nUnit, QDateTime::fromSecsSinceEpoch(nTime).date()); };
-    const int nFirstUnit = unitOf(timeOf(*first));
-    const int nUnits = unitOf(timeOf(*last)) - nFirstUnit + 1;
-    for (int i = 0; i < nUnits; ++i)
+    // As in TortoiseGit, the x axis has only the units with revisions.
+    QList<int> units;
+    units.reserve(commits.size());
+    for (const CStatCommit &commit : commits)
     {
-        result.m_unitLabels << UnitLabel(result.m_nUnit, nFirstUnit + i);
+        units << unitOf(timeOf(commit));
+    }
+    std::sort(units.begin(), units.end());
+    units.erase(std::unique(units.begin(), units.end()), units.end());
+    const qsizetype nUnits = units.size();
+    const int nDateOrder = DateOrder();
+    for (const int nNumber : std::as_const(units))
+    {
+        result.m_unitLabels << UnitLabel(result.m_nUnit, nNumber, nDateOrder);
     }
 
     QHash<QString, double> contributions;
@@ -104,7 +146,7 @@ CStatResult stat_data::Compute(const QList<CStatCommit> &commits, const CStatOpt
             result.m_linesAllByUnit[sAuthor] = zeros;
             result.m_linesModifiedByUnit[sAuthor] = zeros;
         }
-        const int nUnit = unitOf(timeOf(commit)) - nFirstUnit;
+        const qsizetype nUnit = std::lower_bound(units.cbegin(), units.cend(), unitOf(timeOf(commit))) - units.cbegin();
         ++result.m_commits[sAuthor];
         ++result.m_commitsByUnit[sAuthor][nUnit];
         result.m_fileChangesByUnit[sAuthor][nUnit] += commit.m_nFileChanges;

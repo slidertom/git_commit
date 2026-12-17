@@ -8,6 +8,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -87,7 +88,7 @@ CStatisticsDialog::CStatisticsDialog(const QString &sTop, const QStringList &rev
     m_pSortByCount = new QCheckBox(tr("Sort by commit count"));
     m_pCaseSensitive->setChecked(settings.value(QStringLiteral("statistics/caseSensitive"), true).toBool());
     m_pCommitterNames->setChecked(settings.value(QStringLiteral("statistics/committerNames"), false).toBool());
-    m_pCommitDates->setChecked(settings.value(QStringLiteral("statistics/commitDates"), false).toBool());
+    m_pCommitDates->setChecked(settings.value(QStringLiteral("statistics/commitDates"), true).toBool());
     m_pSortByCount->setChecked(settings.value(QStringLiteral("statistics/sortByCount"), true).toBool());
     auto *pOptions = new QVBoxLayout;
     for (QCheckBox *pBox : {m_pCaseSensitive, m_pCommitterNames, m_pCommitDates, m_pSortByCount})
@@ -174,7 +175,18 @@ CStatisticsDialog::CStatisticsDialog(const QString &sTop, const QStringList &rev
 
     resize(900, 680);
     restoreGeometry(settings.value(QStringLiteral("statistics/geometry")).toByteArray());
+    // As in TortoiseGit: the graph type and the style of the last window.
+    {
+        const QSignalBlocker blocker(m_pGraphType);
+        m_pGraphType->setCurrentIndex(std::clamp(settings.value(QStringLiteral("statistics/graphType"), GRAPH_NUMBERS).toInt(), 0, m_pGraphType->count() - 1));
+    }
     OnGraphTypeChanged();
+    const int nStyle = settings.value(QStringLiteral("statistics/style"), int(m_nStyle)).toInt();
+    if ( nStyle >= 0 && nStyle < 5 && m_pStyleButtons[nStyle]->isEnabled() )
+    {
+        m_nStyle = EChartStyle(nStyle);
+        ShowGraph();
+    }
     m_pProgress->setText(tr("Please wait: git reads the revisions..."));
     // %aN and %cN: the names after .mailmap, as in TortoiseGit.
     git_util::Start(m_logProc, m_sTop, QStringList{"log", "--format=%x1e%H%x00%aN%x00%at%x00%cN%x00%ct"} + m_revisionArgs + QStringList{"--"} + m_paths);
@@ -182,7 +194,10 @@ CStatisticsDialog::CStatisticsDialog(const QString &sTop, const QStringList &rev
 
 CStatisticsDialog::~CStatisticsDialog()
 {
-    QSettings().setValue(QStringLiteral("statistics/geometry"), saveGeometry());
+    QSettings settings;
+    settings.setValue(QStringLiteral("statistics/geometry"), saveGeometry());
+    settings.setValue(QStringLiteral("statistics/graphType"), m_pGraphType->currentIndex());
+    settings.setValue(QStringLiteral("statistics/style"), int(m_nStyle));
     // A git command that still runs must not call the slots of the window while its members are destroyed.
     for (QProcess *pProc : {&m_logProc, &m_numstatProc})
     {
@@ -382,7 +397,7 @@ void CStatisticsDialog::ShowNumbers()
     const QString sUnit = stat_data::UnitName(m_result.m_nUnit);
     const qsizetype nUnits = m_result.m_unitLabels.size();
     const QString sWait = tr("Please wait...");
-    m_pUnitsTitle->setText(tr("Number of %1:").arg(sUnit));
+    m_pUnitsTitle->setText(tr("Number of %1").arg(sUnit));
     m_pUnits->setNum(int(nUnits));
     m_pAuthorCount->setNum(int(m_result.m_authors.size()));
     m_pCommitCount->setNum(int(m_commits.size()));
@@ -511,16 +526,15 @@ QList<CChartSeries> CStatisticsDialog::AuthorSeries(const std::function<QList<do
         ++nShown;
     }
     QStringList shown = authors.mid(0, nShown);
+    // TortoiseGit sorts the names by their characters: the capital letters first.
     if ( !m_pSortByCount->isChecked() )
     {
-        shown.sort(Qt::CaseInsensitive);
+        shown.sort(Qt::CaseSensitive);
     }
     QList<CChartSeries> series;
-    for (qsizetype i = 0; i < shown.size(); ++i)
+    for (const QString &sAuthor : std::as_const(shown))
     {
-        // The colours of TortoiseGit go from red over yellow, green and blue to violet.
-        const int nHue = shown.size() > 1 ? int(300 * i / (shown.size() - 1)) : 0;
-        series << CChartSeries{shown[i], QColor::fromHsv(nHue, 190, 235), values(shown[i])};
+        series << CChartSeries{sAuthor, values(sAuthor)};
     }
     if ( nShown < authors.size() )
     {
@@ -533,18 +547,23 @@ QList<CChartSeries> CStatisticsDialog::AuthorSeries(const std::function<QList<do
                 sums[k] += other[k];
             }
         }
-        series << CChartSeries{tr("Others (%1)").arg(authors.size() - nShown), QColor(150, 150, 150), sums};
+        series << CChartSeries{tr("Others (%1)").arg(authors.size() - nShown), sums};
     }
     return series;
 }
 
 void CStatisticsDialog::SaveGraph()
 {
-    const QString sFile = QFileDialog::getSaveFileName(this, tr("Save graph as"), QString(), tr("PNG image (*.png)"));
+    QString sFile = QFileDialog::getSaveFileName(this, tr("Save graph as"), QString(), tr("Pictures (*.png *.jpg *.bmp)"));
     // Cancel gives no file.
     if ( sFile.isEmpty() )
     {
         return;
     }
-    m_pChart->grab().save(sFile, "PNG");
+    // As in TortoiseGit, a name without a picture extension gets one.
+    if ( !QStringList{"png", "jpg", "jpeg", "bmp"}.contains(QFileInfo(sFile).suffix().toLower()) )
+    {
+        sFile += QStringLiteral(".png");
+    }
+    m_pChart->grab().save(sFile);
 }
