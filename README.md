@@ -181,7 +181,7 @@ A file manager can start the programs from menu items with the selected paths. F
 - `repobrowser/`: the Repository Browser.
 - `log/`: the log dialog.
 - `diff/`: the diff window.
-- `tools/`: the code that the dialogs share: git commands, the progress window, the unified diff window, the Manage Remotes dialog, the switch and the Create Branch/Tag dialog, the choice of a branch, a tag or a commit, "Browse References", the start of the diff window, the start in a repository.
+- `tools/`: the code that the dialogs share: git commands, the progress window, the reader of a file of a revision or of the working tree (with its encoding), the unified diff window, the Manage Remotes dialog, the switch and the Create Branch/Tag dialog, the choice of a branch, a tag or a commit, "Browse References", the start of the diff window, the start in a repository.
 
 ## Build and install
 

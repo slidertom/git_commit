@@ -3,6 +3,7 @@ add_library(git_dialog_tools STATIC
     ChooseVersionBox.cpp
     CreateBranchTagDialog.cpp
     diff_dialog.cpp
+    DiffFile.cpp
     diff_window.cpp
     file_status.cpp
     git_util.cpp

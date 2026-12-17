@@ -7,7 +7,6 @@ add_executable(git-diff-dialog
     main.cpp
     DiffColors.cpp
     DiffDocument.cpp
-    DiffFile.cpp
     DiffModel.cpp
     DiffView.cpp
     DiffWindow.cpp
