@@ -4,6 +4,7 @@
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include "git_util.h"
@@ -33,12 +34,24 @@ CRunDialog::CRunDialog(const QString &sTop, const QList<QStringList> &commands, 
     connect(&m_proc, &QProcess::finished, this, &CRunDialog::OnFinished);
     connect(m_pButton, &QPushButton::clicked, this, [this]
     {
-        if ( m_proc.state() != QProcess::NotRunning )
+        if ( m_proc.state() == QProcess::NotRunning )
         {
-            m_proc.kill();
+            reject();
             return;
         }
-        reject();
+        // As TortoiseGit: first a signal that git handles, so it removes its lock files (.git/index.lock); a kill
+        // only when git still runs after 10 s.
+        m_bAborted = true;
+        m_pButton->setEnabled(false);
+        m_pButton->setText(tr("Aborting..."));
+        m_proc.terminate();
+        QTimer::singleShot(10000, this, [this]
+        {
+            if ( m_proc.state() != QProcess::NotRunning )
+            {
+                m_proc.kill();
+            }
+        });
     });
 
     StartNext();
@@ -92,19 +105,28 @@ void CRunDialog::AppendText(const QString &sText)
 
 void CRunDialog::OnFinished(int nExitCode)
 {
-    if ( nExitCode == 0 && !m_commands.isEmpty() )
+    // After Abort no next command starts, also when the last one ended without an error.
+    if ( nExitCode == 0 && !m_bAborted && !m_commands.isEmpty() )
     {
         AppendText(QStringLiteral("\n"));
         StartNext();
         return;
     }
 
-    m_bSuccess = nExitCode == 0;
-    m_pOutput->appendHtml(m_bSuccess
-        ? tr("<b style=\"color:#0000c0\">Success</b>")
-        : tr("<b style=\"color:#c00000\">git did not exit cleanly (exit code %1)</b>").arg(nExitCode));
+    m_bSuccess = nExitCode == 0 && !m_bAborted;
+    if ( m_bAborted )
+    {
+        m_pOutput->appendHtml(tr("<b style=\"color:#c00000\">Aborted by the user</b>"));
+    }
+    else
+    {
+        m_pOutput->appendHtml(m_bSuccess
+            ? tr("<b style=\"color:#0000c0\">Success</b>")
+            : tr("<b style=\"color:#c00000\">git did not exit cleanly (exit code %1)</b>").arg(nExitCode));
+    }
     // appendHtml does not scroll: the result line is the last line and must be visible.
     m_pOutput->moveCursor(QTextCursor::End);
     m_pOutput->ensureCursorVisible();
     m_pButton->setText(tr("Close"));
+    m_pButton->setEnabled(true);
 }

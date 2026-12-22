@@ -582,28 +582,51 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
         return;
     }
 
-    QStringList unversionedPaths, commitPaths;
+    // As TortoiseGit: the index gets the checked files, then a commit of the whole index. "git commit --only <paths>"
+    // reads and compares each file of the repository two times, one after the other (95 s on 27189 files of the share);
+    // the plain commit compares them one time, in parallel threads (2.5 s).
+    QStringList addPaths;       // checked files with their content: git add -A
+    QStringList removePaths;    // checked deleted files: git rm --cached
+    QStringList resetPaths;     // unchecked files of the repository: the index gets their HEAD version
+    QStringList readdPaths;     // unchecked added files and new names: in the index again after the commit
+    QStringList reremovePaths;  // unchecked removals from the index: removed again after the commit
+    // A commit that completes a merge has the full index: the unchecked files stay in it.
+    const bool bMerge = git_util::Run(m_sTop, {"rev-parse", "-q", "--verify", "MERGE_HEAD"}).m_bOk;
     for (int i = 0; i < m_pFileList->topLevelItemCount(); ++i)
     {
         const QTreeWidgetItem &item = *m_pFileList->topLevelItem(i);
-        if ( item.checkState(COL_PATH) != Qt::Checked )
+        const QStringList gitPaths = ItemGitPaths(item);
+        const EFileStatus nStatus = ItemStatus(item);
+        if ( item.checkState(COL_PATH) == Qt::Checked )
+        {
+            // A rename in the index: the old name is not in the index any more, only the new name needs the add.
+            (nStatus == EFileStatus::Deleted ? removePaths : addPaths) << gitPaths.first();
+            continue;
+        }
+        // An unchecked conflict stays in the index: git refuses the commit, as TortoiseGit does before it.
+        if ( bMerge || nStatus == EFileStatus::Unversioned || nStatus == EFileStatus::Conflict )
         {
             continue;
         }
-        commitPaths += ItemGitPaths(item);
-        if ( ItemStatus(item) == EFileStatus::Unversioned )
+        resetPaths += gitPaths;
+        if ( nStatus == EFileStatus::Added || nStatus == EFileStatus::Renamed )
         {
-            unversionedPaths += ItemGitPaths(item);
+            readdPaths << gitPaths.first();
+        }
+        // A rename: the old name; a deleted file that is still in the working tree: a removal with "git rm --cached".
+        if ( nStatus == EFileStatus::Renamed || (nStatus == EFileStatus::Deleted && QFileInfo::exists(QDir(m_sTop).filePath(gitPaths.first()))) )
+        {
+            reremovePaths << gitPaths.last();
         }
     }
-    if ( commitPaths.isEmpty() && !m_pAmend->isChecked() )
+    if ( addPaths.isEmpty() && removePaths.isEmpty() && !m_pAmend->isChecked() )
     {
         QMessageBox::information(this, tr("Commit"), tr("Nothing to commit: no file is selected."));
         return;
     }
     recent_messages::Add(m_sTop, sMessage.trimmed());
 
-    QTemporaryFile messageFile, addFile, commitFile;
+    QTemporaryFile messageFile, addFile, removeFile, resetFile;
     WriteFile(messageFile, sMessage.toUtf8());
     QList<QStringList> commands;
     const QString sNewBranch = m_pNewBranchName->text().trimmed();
@@ -626,26 +649,18 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
     {
         commit << QStringLiteral("--author=") + m_pAuthor->text();
     }
-    if ( git_util::Run(m_sTop, {"rev-parse", "-q", "--verify", "MERGE_HEAD"}).m_bOk )
+    if ( !addPaths.isEmpty() )
     {
-        // A commit that completes a merge has no path arguments: git puts the full index into it.
-        if ( !commitPaths.isEmpty() )
-        {
-            commands << QStringList{"add", "-A"} + PathspecFile(addFile, commitPaths);
-        }
+        commands << QStringList{"add", "-A"} + PathspecFile(addFile, addPaths);
     }
-    else
+    if ( !removePaths.isEmpty() )
     {
-        // --only: the commit has the selected files only, also when other files are in the index.
-        commit << "--only";
-        if ( !unversionedPaths.isEmpty() )
-        {
-            commands << QStringList{"add"} + PathspecFile(addFile, unversionedPaths);
-        }
-        if ( !commitPaths.isEmpty() )
-        {
-            commit += PathspecFile(commitFile, commitPaths);
-        }
+        commands << QStringList{"rm", "--cached", "-q", "--ignore-unmatch"} + PathspecFile(removeFile, removePaths);
+    }
+    // --no-refresh: git does not compare the other files of the repository; the commit does it.
+    if ( !resetPaths.isEmpty() )
+    {
+        commands << QStringList{"reset", "-q", "--no-refresh"} + PathspecFile(resetFile, resetPaths);
     }
     commands << commit;
     if ( bPush )
@@ -665,6 +680,17 @@ void CCommitDialog::Commit(bool bKeepOpen, bool bPush)
 
     CRunDialog runDialog(m_sTop, commands, *this);
     const bool bDone = runDialog.exec() == QDialog::Accepted;
+    // As TortoiseGit, also after an error: the unchecked added files, new names and removals go back into the index.
+    if ( !readdPaths.isEmpty() )
+    {
+        QTemporaryFile readdFile;
+        git_util::Run(m_sTop, QStringList{"add", "--ignore-errors"} + PathspecFile(readdFile, readdPaths));
+    }
+    if ( !reremovePaths.isEmpty() )
+    {
+        QTemporaryFile reremoveFile;
+        git_util::Run(m_sTop, QStringList{"rm", "--cached", "-q", "--ignore-unmatch"} + PathspecFile(reremoveFile, reremovePaths));
+    }
     if ( bDone && !bKeepOpen )
     {
         accept();

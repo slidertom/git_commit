@@ -20,6 +20,8 @@ Source code: https://github.com/slidertom/git_commit
 - "new branch": the commit goes to a new branch that starts from the current one.
 - A double-click on a file opens the diff window with its version in HEAD. File menu: compare, unified diff, revert, open.
 - "Commit", "ReCommit" and "Commit & push". A progress window shows the git commands and their output.
+- The commit method of TortoiseGit: the checked files go into the index (`git add -A`, `git rm --cached` for deleted files), the unchecked files get their HEAD version in the index (`git reset --no-refresh`), then `git commit -F <file>` takes the index. After the commit, unchecked added files, renames and removals go back into the index; staged changes of other unchecked files become unstaged changes. `git commit --only <paths>` compares each file of the repository two times, one after the other: on a share with 27,189 files, that took 95 s, the plain commit 2.5 s.
+- "Abort" in the progress window first sends git a stop signal, so git removes its lock files (`.git/index.lock`); after 10 s it ends the process, as TortoiseGit does.
 - F5 reads the changes again, as in TortoiseGit, for example after a commit with another program. The check marks of the files stay.
 
 ## Push dialog: git-push-dialog
@@ -250,7 +252,7 @@ Compared on 2026-12-12, from the README and the source of each project. The othe
 | File menu | Compare, unified diff, revert, open | Compare, revert, add, delete, show log, open, open with, explore, conflict commands | Diff, open, open folder, copy path, discard, delete unversioned |
 | ReCommit | Yes | Yes, in the menu after the commit | No |
 | Push | "Commit & push" button | In the menu after the commit | Button after the commit |
-| Commit method | `git commit --only` with the checked paths | Index steps as TortoiseGit, then `git commit` | `git add`, then `git commit --only` with the checked paths |
+| Commit method | Index steps as TortoiseGit, then `git commit` | Index steps as TortoiseGit, then `git commit` | `git add`, then `git commit --only` with the checked paths |
 | Window size kept | Yes | No | Yes |
 
 ### Push dialog
