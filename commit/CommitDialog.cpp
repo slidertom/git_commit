@@ -14,12 +14,15 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSplitter>
+#include <QStyle>
+#include <QStyleOptionViewItem>
 #include <QTemporaryFile>
 #include <QToolButton>
 #include <QTreeWidget>
@@ -82,6 +85,42 @@ static bool LinkMatches(const QString &sLink, EFileStatus nStatus)
         return nStatus == EFileStatus::Modified;
     }
     return true; // "all" and "none"
+}
+
+namespace
+{
+// The file list: a click on a check box does not change the selection, as in TortoiseGit.
+class CFileList final : public QTreeWidget
+{
+// Operations
+protected:
+    QItemSelectionModel::SelectionFlags selectionCommand(const QModelIndex &index, const QEvent *pEvent) const override
+    {
+        // Without this, the release of a click on the check box of a selected row selects only that row.
+        // QAbstractItemView::setCurrentIndex() gives no event.
+        if ( pEvent && pEvent->type() == QEvent::MouseButtonRelease
+            && IsOnCheckBox(index, static_cast<const QMouseEvent &>(*pEvent).position().toPoint()) )
+        {
+            return QItemSelectionModel::NoUpdate;
+        }
+        return QTreeWidget::selectionCommand(index, pEvent);
+    }
+
+private:
+    // The same check box area as QStyledItemDelegate::editorEvent(), which changes the check mark.
+    bool IsOnCheckBox(const QModelIndex &index, const QPoint &pos) const
+    {
+        if ( index.column() != COL_PATH )
+        {
+            return false;
+        }
+        QStyleOptionViewItem option;
+        initViewItemOption(&option);
+        option.rect = visualRect(index);
+        option.features |= QStyleOptionViewItem::HasCheckIndicator;
+        return style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &option, this).contains(pos);
+    }
+};
 }
 
 // Writes the data of a git command to a temporary file. The file is deleted together with the object.
@@ -154,7 +193,7 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     auto *pCheckLinks = new QLabel(tr("Check: <a href=\"all\">All</a> &nbsp; <a href=\"none\">None</a> &nbsp; "
         "<a href=\"unversioned\">Unversioned</a> &nbsp; <a href=\"versioned\">Versioned</a> &nbsp; "
         "<a href=\"added\">Added</a> &nbsp; <a href=\"deleted\">Deleted</a> &nbsp; <a href=\"modified\">Modified</a>"));
-    m_pFileList = new QTreeWidget;
+    m_pFileList = new CFileList;
     m_pFileList->setHeaderLabels({tr("Path"), tr("Extension"), tr("Status"), tr("Lines added"), tr("Lines removed")});
     m_pFileList->setRootIsDecorated(false);
     m_pFileList->setUniformRowHeights(true);
@@ -217,7 +256,7 @@ CCommitDialog::CCommitDialog(const QString &sTop, const QStringList &paths, cons
     connect(m_pSetAuthorDate, &QCheckBox::toggled, m_pAuthorDate, &QWidget::setEnabled);
     connect(m_pSetAuthor, &QCheckBox::toggled, m_pAuthor, &QWidget::setEnabled);
     connect(pCheckLinks, &QLabel::linkActivated, this, &CCommitDialog::OnCheckLink);
-    connect(m_pFileList, &QTreeWidget::itemChanged, this, &CCommitDialog::UpdateCount);
+    connect(m_pFileList, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem *pItem) { OnItemChanged(*pItem); });
     connect(m_pFileList, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *pItem) { CompareWithBase(*pItem); });
     connect(m_pFileList, &QTreeWidget::customContextMenuRequested, this, &CCommitDialog::OnContextMenu);
     connect(m_pShowUnversioned, &QCheckBox::toggled, this, &CCommitDialog::LoadStatus);
@@ -456,6 +495,22 @@ void CCommitDialog::OnCheckLink(const QString &sLink)
             {
                 pItem->setCheckState(COL_PATH, nState);
             }
+        }
+    }
+    UpdateCount();
+}
+
+// A new check mark of a selected file goes to all selected files, as in TortoiseGit (CGitStatusListCtrl::OnLvnItemchanged).
+// The other changes of the items come with blocked signals: itemChanged is only a check mark of the user.
+void CCommitDialog::OnItemChanged(QTreeWidgetItem &item)
+{
+    if ( item.isSelected() )
+    {
+        const Qt::CheckState nState = item.checkState(COL_PATH);
+        const QSignalBlocker blocker(m_pFileList);
+        for (QTreeWidgetItem *pSelected : m_pFileList->selectedItems())
+        {
+            pSelected->setCheckState(COL_PATH, nState);
         }
     }
     UpdateCount();

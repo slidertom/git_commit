@@ -46,6 +46,7 @@ private:
     void PasteMessage(const QString &sMessage);
     void OnCheckLink(const QString &sLink);
     void OnContextMenu(const QPoint &pos);
+    void OnItemChanged(QTreeWidgetItem &item);
     void UpdateCount();
     void CompareWithBase(QTreeWidgetItem &item);
     void ShowUnifiedDiff(const QList<QTreeWidgetItem *> &items);
